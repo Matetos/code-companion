@@ -3,7 +3,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
 import type { Flou, NomJeu, Portee, Records, Reglages, Themes } from '../types'
-import { ambianceDe, AMBIANCES, cleDuJour, DEFAUT, estAmbiance, estFlou, FLOU, nomDeScene, VITRES } from './ambiances'
+import { ambianceDe, AMBIANCES, DEFAUT, estAmbiance, estFlou, FLOU, nomDeScene, VITRES } from './ambiances'
 import type { Aspect } from './bot'
 import { allumer, colorer, couleurPour, hexDe } from './couleurs'
 import { demanderMere } from './famille'
@@ -61,7 +61,7 @@ export async function cleActuelle($: EngineInterface) {
   const p = await projetActuel($)
   const t = await read($, themes)
 
-  return [await read($, choix), t.projets[p.cle], p.ambiance, t.defaut].map(cleDuJour).find(estAmbiance) ?? DEFAUT
+  return [await read($, choix), t.projets[p.cle], p.ambiance, t.defaut].find(estAmbiance) ?? DEFAUT
 }
 
 export async function themeActuel($: EngineInterface) {
@@ -76,7 +76,7 @@ export async function soiActuel($: EngineInterface) {
 export async function favorisActuels($: EngineInterface) {
   const { favoris } = await read($, themes)
 
-  return Array.isArray(favoris) ? favoris.map(cleDuJour).filter(estAmbiance) : []
+  return Array.isArray(favoris) ? favoris.filter(estAmbiance) : []
 }
 
 

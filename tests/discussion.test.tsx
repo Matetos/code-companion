@@ -45,12 +45,6 @@ test("chaque discussion prend l'ambiance de son projet", async ($, on) => {
   expect(poses).toEqual(['arcade'])
 })
 
-test('un thème gardé sous son ancien nom reste le bon', async ($, on) => {
-  const poses = discussion(on, 'a', new Map([['choix:a', 'ancien']]))
-  await $.session.start(depart('C:\\Projets'))
-  expect(poses).toEqual(['arcade'])
-})
-
 test('une discussion sans projet est en bordeaux', async ($, on) => {
   const poses = discussion(on, 'a', new Map())
   await $.session.start(depart('C:\\Projets'))

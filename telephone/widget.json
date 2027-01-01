@@ -2,7 +2,7 @@
  "skill": "97be1c24.5227adfe",
  "harness": "1.1",
  "name": "Petit Claude",
- "prompt": "Un widget pour l'iPhone avec notre Claude, pour qu'on puisse le voir depuis notre téléphone : le petit bot en pixels du mod. On voit qu'il est en train de travailler, et ses bébés s'il y en a. On peut cliquer sur surprise pour lui donner un objet surprise, et sur le cœur pour le caresser, avec un temps de repos pour ne pas pouvoir spammer. Sinon il vit sa journée, avec ses objets, ses phrases et un caractère au choix.",
+ "prompt": "The pixel bot of the Code Companion mod on an iPhone: it shows whether Claude is working, and its babies if there are any. One button gives it a surprise object, a heart pets it, each with a short cooldown. Otherwise it lives its day, with its objects, its phrases and a temperament to choose.",
  "look": {
   "level": 4,
   "style": "Sky of the hour",
@@ -20,7 +20,7 @@
   {
    "kind": "chat",
    "origin": "asked",
-   "words": "qu'on voit qu'il est en train de travailler dans le widget"
+   "words": "show in the widget that it is working"
   },
   {
    "kind": "clock",

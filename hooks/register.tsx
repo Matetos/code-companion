@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Avis, Geste, Humeur, Limites } from '../types'
-import { cleDuJour, estAmbiance, sceneDe } from './ambiances'
+import { estAmbiance, sceneDe } from './ambiances'
 import { AVENTURE_VIDE, estGesteDuJeu, ouvertsDe, pasDeLaPartie, pasDeLOutil, pasDuMessage, progressionDe } from './aventure'
 import { estBruit } from './bruits'
 import { bruiter, cacher, cleSeance, estPortee, famille, garderRecord, habiller, langueActuelle, mettre, oublierTheme, ouvrirSalle, PANNEAU, partagerCouleurs, persoActuel, projetActuel, regler, relireCaches, relireLignee, relirePerso, relireReglages, relireThemes, SALLE, themeActuel, trActuel } from './etat'
@@ -466,7 +466,7 @@ export const register: Register = on => {
     await $.command.register({ name: 'diagnostic', aliases: ['bot-checkup'], description: tr('Vérifier ce qui marche, et dire quoi faire sinon') })
     await $.command.register({ name: 'ambiance', description: tr('Choisir le thème de la discussion, du projet ou de tout') })
     await update($, dossier, () => e.cwd)
-    const garde = cleDuJour(await $.store.get(await cleSeance($)))
+    const garde = await $.store.get(await cleSeance($))
     await update($, choix, () => (estAmbiance(garde) ? garde : null))
     await update($, humeur, () => 'repos')
     await update($, bulle, () => null)

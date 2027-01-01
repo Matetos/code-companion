@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
 import type { Flou, Portee } from '../types'
-import { type Ambiance, AMBIANCES, cleDuJour, estAmbiance, type Groupe, GROUPES, VITRES } from './ambiances'
+import { type Ambiance, AMBIANCES, estAmbiance, type Groupe, GROUPES, VITRES } from './ambiances'
 import { basculerFavori, cleActuelle, composer, favorisActuels, flouActuel, mettre, mettreFlou, projetActuel, regler, soiActuel, SURPRISE, themeActuel } from './etat'
 import type { Cadre } from './panneau'
 import { progresser } from './progres'
@@ -33,7 +33,7 @@ export async function pageThemes($: EngineInterface, { elements, tr, ligne }: Ca
   const estSansProjet = p.cle === AUCUN.cle
   const voulue = await read($, portee)
   const pour = estSansProjet && voulue === 'projet' ? 'discussion' : voulue
-  const choisie = cleDuJour(pour === 'discussion' ? await read($, choix) : pour === 'projet' ? t.projets[p.cle] : t.defaut)
+  const choisie = pour === 'discussion' ? await read($, choix) : pour === 'projet' ? t.projets[p.cle] : t.defaut
   const enCours = await cleActuelle($)
   const actuel = await themeActuel($)
   const soi = await soiActuel($)

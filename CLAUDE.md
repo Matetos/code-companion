@@ -109,3 +109,8 @@ Regarder les planches : un dessin qui passe les tests peut être laid. Un bot se
 
 L'app abandonne un dessin (`Client`) qui ne répond pas à temps, et écrit une erreur à sa place. `python outils/poids.py` doit passer :
 un dessin n'importe ni l'anglais, ni des phrases qu'il ne dit pas.
+
+## Publier une version
+
+Le numéro de `.claude-plugin/plugin.json` monte à chaque envoi, sinon personne ne reçoit la mise à jour. `CHANGELOG.md` dit en
+anglais, simplement, ce qui change pour la personne. Dans le dépôt public, tout le mode d'emploi est en anglais.

@@ -214,10 +214,6 @@ export const AMBIANCES: Record<string, Ambiance> = {
 
 export const DEFAUT = 'bordeaux'
 
-/** Des thèmes ont changé de clé ; un choix gardé d'avant reste valable. */
-const RENOMMES: Record<string, string> = { ancien: 'arcade' }
-export const cleDuJour = (cle: unknown) => (typeof cle === 'string' ? (RENOMMES[cle] ?? cle) : cle)
-
 export const estAmbiance = (cle: unknown): cle is string => typeof cle === 'string' && Object.hasOwn(AMBIANCES, cle)
 
 /** Le dernier thème à soi dessiné : il ne change que dans le panneau. */
