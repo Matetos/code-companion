@@ -1,0 +1,6 @@
+{
+  "name": "code-companion",
+  "owner": { "name": "Matetos" },
+  "description": "Un petit Claude vivant et des décors animés pour l'onglet Code. / A tiny living Claude and animated scenery for the Code tab.",
+  "plugins": [{ "name": "code-companion", "source": "./", "description": "Un petit Claude vivant, un décor par projet, des jauges et des mini-jeux. / A tiny living Claude, scenery per project, gauges and mini-games." }]
+}

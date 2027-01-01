@@ -1,0 +1,32 @@
+{
+ "skill": "97be1c24.5227adfe",
+ "harness": "1.1",
+ "name": "Petit Claude",
+ "prompt": "Un widget pour l'iPhone avec notre Claude, pour qu'on puisse le voir depuis notre téléphone : le petit bot en pixels du mod. On voit qu'il est en train de travailler, et ses bébés s'il y en a. On peut cliquer sur surprise pour lui donner un objet surprise, et sur le cœur pour le caresser, avec un temps de repos pour ne pas pouvoir spammer. Sinon il vit sa journée, avec ses objets, ses phrases et un caractère au choix.",
+ "look": {
+  "level": 4,
+  "style": "Sky of the hour",
+  "idea": "Is Claude working, and with how many babies",
+  "hero": "the pixel bot, large, at work or in the pose of the moment",
+  "archetype": "picture",
+  "palette": "flat sky of the hour over green ground, navy ink, coral bot",
+  "type": "rounded"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "chat",
+   "origin": "asked",
+   "words": "qu'on voit qu'il est en train de travailler dans le widget"
+  },
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 120
+  }
+ ],
+ "feed": true
+}
