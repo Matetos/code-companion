@@ -4,7 +4,7 @@
     python outils/decors.py vue.png nus [filtre]           la même chose, sans l'app par-dessus
     python outils/decors.py vue.png etroit [filtre]        dans une fenêtre étroite
     python outils/decors.py vue.png temps [filtre]         une ligne par décor, à plusieurs instants
-    python outils/decors.py vue.png vignettes              les aperçus du panneau
+    python outils/decors.py vue.png vignettes              les aperçus du panneau, sous leur nom anglais : c'est docs/themes.png
     python outils/decors.py vue.png panneau [rayon]        le panneau « Thèmes » lui-même, à peu près comme l'app le dessine ;
                                                            ou une autre page : onglet-objectifs, onglet-tenue…, accueil:0 à accueil:3
     python outils/decors.py mesures [tout]                 remesure les décors changés (tests/decors.mesures.ts, que lisent les essais)
@@ -27,6 +27,7 @@ TEST = """import { test } from 'claude-code/testing'
 import { AMBIANCES, sceneDe, scenesDe } from '../hooks/ambiances'
 import { DECORS_A_SOI, SOI_DE_BASE } from '../hooks/soi'
 import { vignette } from '../hooks/apercus'
+import { EN } from '../hooks/langues/en'
 test('decors', () => {
   const voulus = %s
   // Le thème à soi, dans ses mélanges les plus clairs et les plus sombres.
@@ -34,7 +35,7 @@ test('decors', () => {
   for (const [cle, a] of Object.entries(AMBIANCES)) for (const scene of [...scenesDe(cle), ...(cle === 'soi' ? aSoi : [])]) {
     if (voulus.length > 0 && !voulus.some((v: string) => scene.includes(v))) continue
     const source = sceneDe(scene)?.source ?? ''
-    console.log('@@' + JSON.stringify({ cle, nom: a.nom, scene, estSombre: a.estSombre, source, vignette: vignette(cle, SOI_DE_BASE), accent: a.accent, couleurs: a.look?.colors?.inputs, style: a.style }))
+    console.log('@@' + JSON.stringify({ cle, nom: a.nom, name: EN[a.nom] ?? a.nom, scene, estSombre: a.estSombre, source, vignette: vignette(cle, SOI_DE_BASE), accent: a.accent, couleurs: a.look?.colors?.inputs, style: a.style }))
   }
 })
 """
@@ -291,7 +292,7 @@ def main():
     liste = [d for d in decors(reste[0] if reste else '') if d['source'] or genre == 'vignettes']
     if genre == 'vignettes':
         vues = {d['cle']: d for d in liste}
-        return planche([(d['vignette'], 0, d['cle'], '') for d in vues.values()], 160, 100, 7, sortie)
+        return planche([(d['vignette'], 0, d['name'], '') for d in vues.values()], 160, 100, 7, sortie)
     if genre == 'temps':
         return planche([(mode(d['source'], True), t, f"{d['scene']} à {t} s", '') for d in liste for t in (0, 5, 11, 18, 27)], 480, 300, 5, sortie)
     l, h = (420, 720) if genre == 'etroit' else (960, 600)

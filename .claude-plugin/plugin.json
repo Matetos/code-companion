@@ -1,9 +1,9 @@
 {
   "name": "code-companion",
   "version": "0.37.0",
-  "description": "Un petit Claude vivant au-dessus de la barre de texte, un décor animé par projet, des jauges, des mini-jeux et des objectifs à remplir. / A tiny living Claude above your prompt, animated scenery per project, gauges, mini-games and goals to unlock.",
+  "description": "A tiny living Claude above your prompt, animated scenery per project, gauges, mini-games and goals to unlock.",
   "author": { "name": "Matetos" },
   "license": "MIT",
-  "keywords": ["theme", "companion", "mascot", "desktop", "gauges", "games", "français"],
+  "keywords": ["theme", "companion", "mascot", "desktop", "gauges", "games", "french"],
   "types": "./types/index.d.ts"
 }

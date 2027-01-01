@@ -1,129 +1,22 @@
 # Code Companion
 
-![Un petit Claude orange tape sur son clavier, posé sur la barre de texte ; une soucoupe enlève son bébé bleu](docs/banniere.gif)
+![A small orange Claude types on its keyboard, standing on the prompt bar; a flying saucer takes its blue baby away](docs/banniere.gif)
 
-**A tiny living Claude above your prompt, with animated scenery, babies, gauges and mini-games.**<br>
-**Un petit Claude vivant au-dessus de ta barre de texte, avec des décors animés, des bébés, des jauges et des mini-jeux.**
+**A tiny living Claude above your prompt, with animated scenery, babies, gauges and mini-games.**
 
-**[Français](#français) · [English](#english)**
+## Install it
 
-## L’installer · Install it
-
-Ouvre une discussion dans l’onglet **Code** de Claude Desktop, sur ton ordinateur, et colle :<br>
-*Open a conversation in the **Code** tab of Claude Desktop, on your own computer, and paste:*
+Open a conversation in the **Code** tab of Claude Desktop, on your own computer, and paste:
 
 ```
-Installe ce mod / Install this mod: https://github.com/Matetos/code-companion
+Install this mod: https://github.com/Matetos/code-companion
 ```
 
-Claude s’occupe du reste. / *Claude does the rest.*
+Claude does the rest.
 
 > **Claude**: your steps are in [Instructions for Claude](#instructions-for-claude), at the end of this page.
 
-## Français
-
-Un petit Claude vit au-dessus de ta barre de texte, dans l’onglet Code de Claude Desktop. Il va lire tes messages,
-travaille quand Claude travaille, s’occupe quand il attend, et chaque discussion a son décor animé.
-
-![Les décors des thèmes](docs/themes.png)
-
-![Six Claude : magicien, lecteur, pirate, énervé au clavier, avec une glace, sur un tapis volant](docs/claude.png)
-
-**Ce qu’il y a dedans**
-
-- **39 thèmes animés**, plus un que tu composes toi-même. Chaque projet garde le sien, et le flou se règle.
-- **Claude** : 38 objets, 76 attitudes, 5 caractères (normal, violent, gentil, rieur, calme). Attrape-le à la souris,
-  lance-le, ou fais un clic droit sur lui.
-- **Sa garde-robe** : 97 accessoires, 20 tenues, 11 matières, des couleurs, et l’ampoule de son antenne.
-- **Ses petits** : un par sous-discussion, de la couleur de ce qu’elle fait. Ils ne parlent pas. Un clic ouvre la discussion.
-- **Des infos au bord droit** : limites de la session et de la semaine, mémoire, jetons, coût estimé, minuteur,
-  liste du jour… 21 au choix, et un bilan de ta journée.
-- **Des objectifs** : plus vous passez de temps ensemble, plus il sort d’objets, de tenues et de jeux. Les thèmes et les
-  caractères sont là dès le début, et un bouton ouvre tout d’un coup si tu n’as pas envie de jouer. Trois petits défis
-  arrivent chaque lundi, et ceux que tu laisses ne te coûtent rien.
-- **Des mini-jeux** et des bruitages.
-- Le tout en français ou en anglais, selon ton ordinateur.
-
-![Quatre scènes entre Claude et un petit : la tarte, la soucoupe, la fusée, le ballon](docs/scenes.png)
-
-### Installer à la main
-
-Il faut une version récente de Claude Desktop ou de Claude Code.
-
-**Le dépôt est privé** : il faut d’abord y être invité sur GitHub et avoir accepté l’invitation, puis que GitHub soit
-configuré sur ton ordinateur : une clé SSH, ou `gh auth login` suivi de `gh auth setup-git`. L’installation ne demande
-jamais de mot de passe : sans cela, elle échoue.
-
-**Dans l’app** : le « + » à côté de la barre de texte → *Plugins* → *Ajouter une marketplace*, écrire
-`Matetos/code-companion`, puis ajouter *code-companion*.
-
-**Dans un terminal**, à taper dans Claude Code :
-
-```
-/plugin install code-companion --marketplace Matetos/code-companion
-```
-
-Réponds `y` pour ajouter la marketplace, puis Entrée pour l’installer partout. Ou, sans ouvrir Claude Code :
-
-```
-claude plugin install code-companion --marketplace Matetos/code-companion
-```
-
-Les discussions déjà ouvertes ne changent qu’après avoir quitté l’app pour de bon, puis l’avoir rouverte.
-
-### S’en servir
-
-| Commande | Ce qu’elle fait |
-| --- | --- |
-| `/ambiance` | Choisir le thème de la discussion, du projet ou de tout |
-| `/reglages` | Sa taille, son caractère, ses bruits, ce qui s’affiche, la langue |
-| `/jouer` | Ouvrir ou fermer les mini-jeux |
-| `/lire` | Lire la dernière réponse à voix haute, ou arrêter |
-| `/telephone` | Montrer sur ton iPhone si Claude travaille |
-| `/sauvegarde` | Garder tes réglages et tes objectifs dans un fichier ; `/sauvegarde reprendre` pour les remettre |
-| `/bienvenue` | Revoir l’accueil |
-| `/diagnostic` | Si quelque chose cloche : ce qui marche, et quoi faire |
-
-Le plus simple reste le clic droit sur Claude. La première fois, il se présente tout seul et te laisse choisir sa
-couleur, son caractère et le décor ; `/bienvenue` le fait recommencer.
-
-**Trop vivant ?** Dans `/reglages`, tu peux le rendre plus calme, plus petit, muet, ou le cacher.
-
-**Tes projets** portent le nom de leur dossier. Pour les nommer autrement, crée le fichier `.claude/code-companion.json`
-dans ton dossier personnel :
-
-```json
-{
-  "dictee": false,
-  "projets": [{ "nom": "Mon jeu", "ambiance": "arcade", "motif": "mon-jeu|prototype" }]
-}
-```
-
-`motif` est ce qu’on reconnaît dans le nom du dossier. Avec `"dictee": true`, Claude est prévenu que tes messages sont
-dictés à la voix, et que certains mots peuvent être mal transcrits.
-
-**Changer d’ordinateur.** `/sauvegarde` écrit un fichier `code-companion-….json` dans Téléchargements. Mets-le dans le même
-dossier de l’autre ordinateur, puis tape `/sauvegarde reprendre`. Tes objectifs s’ajoutent à ceux de là-bas, rien ne se
-perd. Il contient le nom de tes projets : garde-le pour toi.
-
-**Sur ton iPhone.** Un widget peut montrer Claude au travail et ses bébés. Dis à Claude : « Fais-moi le widget iPhone du
-dossier `telephone` du mod code-companion ». Il le crée dans ton compte et te donne son lien. Tape alors `/telephone` suivi
-de ce lien. L’iPhone relève les nouvelles quand il veut : compte quelques minutes, parfois une heure. Pour arrêter :
-`/telephone non`.
-
-### Ce qu’il lit, ce qu’il envoie
-
-Il n’envoie rien sur Internet et n’appelle pas Claude : il ne consomme pas ta limite. La seule exception est `dictee`, qui
-ajoute une phrase à chacun de tes messages. Il lit la discussion ouverte, la liste de tes discussions en cours et le
-fichier ci-dessus. Tes réglages et tes chiffres restent sur ton ordinateur.
-
-Avec `/telephone`, et seulement alors, il écrit dans ton widget, privé, sur ton compte Claude : si Claude travaille, depuis
-quand, le temps de travail du jour, le nombre de bébés et les couleurs. Jamais un nom, un message ni un fichier.
-
-Sous Windows, les bruitages et la lecture à voix haute passent par les outils de Windows (`powershell.exe`). Il a surtout
-été essayé sous Windows : ailleurs, un souci est possible, dis-le dans les *issues*.
-
-## English
+## What it is
 
 A tiny Claude lives above your prompt, in the Code tab of Claude Desktop. It walks up to read your messages, works when
 Claude works, finds something to do while waiting, and every conversation gets its own animated scenery.
@@ -149,7 +42,7 @@ Claude works, finds something to do while waiting, and every conversation gets i
 
 ![Four little scenes between Claude and a baby: the pie, the saucer, the rocket, the balloon](docs/scenes.png)
 
-### Install by hand
+## Install by hand
 
 You need a recent version of Claude Desktop or Claude Code.
 
@@ -174,7 +67,7 @@ claude plugin install code-companion --marketplace Matetos/code-companion
 
 Conversations that are already open only change once you have fully quit the app and opened it again.
 
-### Use
+## Use
 
 | Command | What it does |
 | --- | --- |
@@ -191,10 +84,19 @@ Or simply right-click Claude. The first time, it introduces itself and lets you 
 scenery; `/welcome-bot` does it again. **Too lively?** `/bot-settings` can make it calmer, smaller, silent, or hide it.
 
 **Your projects** are named after their folder. To name them yourself, create `.claude/code-companion.json` in your home
-folder, as in the example above: `nom` is the name, `ambiance` the theme, `motif` what to look for in the folder’s name.
+folder:
+
+```json
+{
+  "dictee": false,
+  "projets": [{ "nom": "My game", "ambiance": "arcade", "motif": "my-game|prototype" }]
+}
+```
+
+`nom` is the name, `ambiance` the theme, `motif` what to look for in the folder’s name.
 With `"dictee": true`, Claude is told that your messages are dictated and may hold misheard words.
 
-**Moving to another computer.** `/bot-backup` writes an `code-companion-….json` file to Downloads. Put it in the same folder
+**Moving to another computer.** `/bot-backup` writes a `code-companion-….json` file to Downloads. Put it in the same folder
 on the other computer, then type `/bot-backup restore`. Your goals are added to the ones there, nothing is lost. It holds
 the names of your projects, so keep it to yourself.
 
@@ -203,7 +105,7 @@ the names of your projects, so keep it to yourself.
 `/phone-widget` followed by that link. The iPhone picks up news when it chooses: allow a few minutes, sometimes an hour.
 To stop: `/phone-widget off`.
 
-### What it reads, what it sends
+## What it reads, what it sends
 
 It sends nothing over the Internet and never calls Claude, so it does not use up your limit. The one exception is
 `dictee`, which adds a sentence to each of your messages. It reads the open conversation, the list of your running
@@ -214,10 +116,6 @@ working, since when, today’s working time, the number of babies and the colors
 
 On Windows, sounds and reading aloud go through Windows’ own tools (`powershell.exe`). It has mostly been tried on
 Windows: if something is off elsewhere, please open an issue.
-
----
-
-[MIT](LICENSE). Un projet de fan, sans lien avec Anthropic. / A fan project, not affiliated with Anthropic.
 
 ## Instructions for Claude
 
@@ -248,8 +146,12 @@ For the Claude that was asked to install this mod. Answer in the person’s own 
 5. **Check.** `"${CLAUDE_CODE_EXECPATH:-claude}" plugin list` must show `code-companion`, enabled. If the command is unknown
    or the version is refused, they need to update Claude Desktop.
 6. **Finish.** Tell them to open a new conversation in the Code tab: the small Claude introduces itself above the prompt. If
-   nothing shows, quit the app completely, open it again, then type `/diagnostic`, which says what is wrong. A right-click
+   nothing shows, quit the app completely, open it again, then type `/bot-checkup`, which says what is wrong. A right-click
    on the small Claude opens its menu.
 
 To update: `plugin marketplace update code-companion`, then `plugin update code-companion@code-companion`. To remove:
 `plugin uninstall code-companion@code-companion`. Same command line as in step 3.
+
+---
+
+[MIT](LICENSE). A fan project, not affiliated with Anthropic.

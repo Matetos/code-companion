@@ -74,12 +74,12 @@ def ecrire(fond, x, y, titre, lignes, grand, moyen):
         d.text((x * 2, (y + i * moyen * 1.5) * 2), ligne, font=police('seguisb.ttf', moyen * 2), fill='#ffe3cf' if i == 0 else '#cdbfe8')
 
 
-DEUX = ['A tiny living Claude for the Code tab', 'Un petit Claude vivant dans l’onglet Code']
+LIGNES = ['A tiny living Claude for the Code tab', 'Scenery, babies, gauges and mini-games']
 images = dessins(HISTOIRE, '')[0]['images']
 
 L, H, SOL = 900, 320, 258
 fond = decor(L, H, SOL)
-ecrire(fond, 40, 52, 'Code Companion', DEUX, 44, 18)
+ecrire(fond, 40, 52, 'Code Companion', LIGNES, 44, 18)
 film = [dessiner(fond, p, 560, SOL, 7) for p in images]
 # Une seule palette pour toutes les images : sinon le décor scintille.
 planche = Image.new('RGB', (L, H * 7))
@@ -97,6 +97,6 @@ print('docs/banniere.gif', len(film), 'images', os.path.getsize(sortie) // 1024,
 
 L, H, SOL = 1280, 640, 540
 fond = decor(L, H, SOL)
-ecrire(fond, 80, 96, 'Code Companion', DEUX, 76, 30)
+ecrire(fond, 80, 96, 'Code Companion', LIGNES, 76, 30)
 dessiner(fond, images[len(images) * 62 // 100], 790, SOL, 11).save(os.path.join(ICI, 'docs', 'partage.png'), optimize=True)
 print('docs/partage.png')
