@@ -44,11 +44,7 @@ Claude works, finds something to do while waiting, and every conversation gets i
 
 ## Install by hand
 
-You need a recent version of Claude Desktop or Claude Code.
-
-**This repository is private**: you must first be invited to it on GitHub and accept, then have GitHub set up on your
-computer: an SSH key, or `gh auth login` followed by `gh auth setup-git`. The install never asks for a password: without
-this, it fails.
+You need a recent version of Claude Desktop or Claude Code, and [Git](https://git-scm.com). No GitHub account is needed.
 
 **In the app**: the “+” next to the prompt → *Plugins* → *Add marketplace*, type `Matetos/code-companion`, then add
 *code-companion*.
@@ -143,11 +139,8 @@ For the Claude that was asked to install this mod. Answer in the person’s own 
    $c = if ($env:CLAUDE_CODE_EXECPATH) { $env:CLAUDE_CODE_EXECPATH } else { 'claude' }; & $c plugin install code-companion --marketplace https://github.com/Matetos/code-companion.git
    ```
 
-4. **If GitHub refuses** (not found, authentication failed), the repository is private. The person must have accepted the
-   invitation in their GitHub e-mail, then sign in once on this computer. `git ls-remote
-   https://github.com/Matetos/code-companion.git` opens GitHub’s sign-in window where Git for Windows is installed;
-   elsewhere, `gh auth login` then `gh auth setup-git`, which they run themselves. Never ask for a password or a token in
-   the chat. Then do step 3 again. If `git` itself is missing, offer to help them install it from git-scm.com.
+4. **If the download fails.** No GitHub account is needed. If `git` is missing, offer to help them install it from
+   git-scm.com, then do step 3 again. Otherwise check the Internet connection. Never ask for a password or a token.
 5. **Check.** `"${CLAUDE_CODE_EXECPATH:-claude}" plugin list` must show `code-companion`, enabled. If the command is unknown
    or the version is refused, they need to update Claude Desktop.
 6. **Finish.** Tell them to open a new conversation in the Code tab: the small Claude introduces itself above the prompt. If
