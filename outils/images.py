@@ -1,9 +1,12 @@
 """Refait les images du mode d'emploi et l'icône, à partir des vrais dessins :  python outils/images.py
 
+Seulement les six compagnons :  python outils/images.py compagnons
+
 Il faut Pillow et Claude Code (dans le PATH ou CLAUDE_CODE_EXECPATH).
 """
 import os
-from PIL import Image, ImageDraw
+import sys
+from PIL import Image, ImageDraw, ImageFont
 
 ICI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 outils = {'__file__': os.path.join(ICI, 'outils', 'apercu.py'), '__name__': 'images'}
@@ -59,6 +62,31 @@ def bande(rangees, large, haut, e, sortie, sol=6):
     print(sortie, image.size)
 
 
+# Chaque compagnon et trois de ses petits, comme sur la barre : le grand, puis les siens à sa droite.
+COMPAGNONS = """[['claude', '#d97757'], ['bidouf', '#9a6bea'], ['maitre', '#5f3fae'], ['sac', '#a06c4a'], ['guerrier', '#e8b52e'], ['cosmonaute', '#f5f7fb']].map(([compagnon, couleur], n) => ({ titre: compagnon, images: [[
+  ...pixels({ pose: 'repos', t: 600 }, { compagnon, couleur }),
+  ...[['#43b86a', 'repos'], ['#4f8fe8', 'fini'], [compagnon === 'cosmonaute' ? '#2fb8b0' : '#e8b52e', 'repos']].flatMap(([c, pose], i) => pixels({ pose, t: pose === 'fini' ? 1500 : 600 }, { compagnon, couleur: robeDe(compagnon, c, couleur), bebe: pose === 'fini' ? 'fini' : 'travail' })
+    .map(([x, y, l, h, teinte]) => [22 + 10 * i + x * 0.5, 16 - (16 - y) * 0.5, l * 0.5, h * 0.5, teinte])),
+]] }))"""
+NOMS = ['Claude', 'The Bidouf', 'The Game Master', 'The Little Sack', 'The Warrior', 'The Astronaut']
+
+
+def compagnons(e=12, large=58, haut=32):
+    """Trois par trois, avec leur nom dessous."""
+    image = Image.new('RGBA', (3 * large * e, 2 * haut * e))
+    police = ImageFont.load_default(2.1 * e)
+    for n, s in enumerate(dessins(COMPAGNONS, '')):
+        case = poser(fond(large * e, haut * e), s['images'][0], 3 * e, 9.5 * e, e)
+        ImageDraw.Draw(case).text((large * e / 2, 29 * e), NOMS[n], font=police, fill='#d9d2f0', anchor='mm')
+        image.paste(case, (n % 3 * large * e, n // 3 * haut * e))
+    image = image.resize((image.width * 5 // 8, image.height * 5 // 8), Image.LANCZOS)
+    image.convert('RGB').save(os.path.join(ICI, 'docs/companions.png'), optimize=True)
+    print('docs/companions.png', image.size)
+
+
+compagnons()
+if 'compagnons' in sys.argv:
+    sys.exit()
 bande([dessins(ACCUEIL, '')[0]['images']], 30 * 14, 30 * 14, 14, 'docs/claude.png', 4)
 bande([s['images'] for s in dessins(SCENES, '')], 42 * 10, 30 * 10, 10, 'docs/scenes.png', 2)
 

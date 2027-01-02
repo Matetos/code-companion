@@ -21,6 +21,8 @@ Claude does the rest.
 A tiny Claude lives above your prompt, in the Code tab of Claude Desktop. It walks up to read your messages, works when
 Claude works, finds something to do while waiting, and every conversation gets its own animated scenery.
 
+![The six companions, each with three of its little ones: Claude, the Bidouf, the Game Master, the Little Sack, the Warrior and the Astronaut](docs/companions.png)
+
 ![Six Claudes: magician, reader, pirate, angry at the keyboard, with an ice cream, on a flying carpet](docs/claude.png)
 
 ![The scenery of the themes](docs/themes.png)
