@@ -2,10 +2,10 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
-import type { Flou, NomJeu, Portee, Records, Reglages, Themes } from '../types'
+import type { Flou, Ici, NomJeu, Ou, Portee, Records, Reglages, Themes } from '../types'
 import { ambianceDe, AMBIANCES, DEFAUT, estAmbiance, estFlou, FLOU, nomDeScene, VITRES } from './ambiances'
 import type { Aspect } from './bot'
-import { allumer, colorer, couleurPour, hexDe } from './couleurs'
+import { allumer, colorer, couleurPour, hexDe, robeDe } from './couleurs'
 import { demanderMere } from './famille'
 import { estFinition } from './finitions'
 import { jouerSon } from './haut-parleur'
@@ -13,12 +13,15 @@ import { estJeu } from './jeux'
 import { langueDe, traducteur } from './langues'
 import { chargerPerso, type Perso } from './perso'
 import { AUCUN, projetDe } from './projets'
-import { DE_BASE, FORME_REGLAGES, lireReglages, VOLUMES } from './reglages'
+import { DE_BASE, FORME_REGLAGES, lireIci, lireReglages, poser, VOLUMES } from './reglages'
 import { lireSoi, type ThemeASoi } from './soi'
 
 const choix = atom({ plugin: 'code-companion', key: 'choix' } as const, null)
 const themes = atom({ plugin: 'code-companion', key: 'themes' } as const, { projets: {} }, { shape: 'themes-1' })
 const reglages = atom({ plugin: 'code-companion', key: 'reglages' } as const, DE_BASE, { shape: FORME_REGLAGES })
+const generaux = atom({ plugin: 'code-companion', key: 'generaux' } as const, DE_BASE, { shape: FORME_REGLAGES })
+const dessous = atom({ plugin: 'code-companion', key: 'dessous' } as const, DE_BASE, { shape: FORME_REGLAGES })
+const ici = atom({ plugin: 'code-companion', key: 'ici' } as const, {}, { shape: 'ici-1' })
 const records = atom({ plugin: 'code-companion', key: 'records' } as const, {}, { shape: 'records-1' })
 const nom = atom({ plugin: 'code-companion', key: 'nom' } as const, '')
 const dossier = atom({ plugin: 'code-companion', key: 'dossier' } as const, '')
@@ -58,10 +61,17 @@ export async function trActuel($: EngineInterface) {
 
 /** Le thème de cette discussion : le sien, sinon celui du projet, sinon celui choisi pour tout. */
 export async function cleActuelle($: EngineInterface) {
+  const sien = await read($, choix)
+
+  return estAmbiance(sien) ? sien : cleSuivie($)
+}
+
+/** Le thème qu'a cette discussion tant qu'elle n'a pas choisi le sien. */
+export async function cleSuivie($: EngineInterface) {
   const p = await projetActuel($)
   const t = await read($, themes)
 
-  return [await read($, choix), t.projets[p.cle], p.ambiance, t.defaut].find(estAmbiance) ?? DEFAUT
+  return [t.projets[p.cle], p.ambiance, t.defaut].find(estAmbiance) ?? DEFAUT
 }
 
 export async function themeActuel($: EngineInterface) {
@@ -87,6 +97,12 @@ export const oublierTheme = () => {
 }
 
 export async function flouActuel($: EngineInterface) {
+  const { flou } = await read($, ici)
+
+  return estFlou(flou) ? flou : flouGeneral($)
+}
+
+export async function flouGeneral($: EngineInterface) {
   const { flou } = await read($, themes)
 
   return estFlou(flou) ? flou : FLOU
@@ -134,25 +150,92 @@ export async function relireThemes($: EngineInterface) {
   }
 }
 
-/** Les réglages valent pour toutes les discussions : une autre a pu les changer. */
+/** Le numéro que l'app donne à cette discussion : ses petits le connaissent. */
+async function cleIci($: EngineInterface) {
+  return `ici:${(await $.env.get('CLAUDE_CODE_HOST_SESSION_ID')) ?? (await $.session.id())}`
+}
+
+/** Relit Général et ce que cette discussion a de propre : une autre a pu les changer. Un petit suit d'abord celle d'où il vient. */
 export async function relireReglages($: EngineInterface, estAuDebut = false) {
-  const lus = lireReglages(await $.store.get('reglages'))
+  const general = lireReglages(await $.store.get('reglages'))
+  const siens = lireIci(await $.store.get(await cleIci($)))
+  const { mere } = await read($, lignee)
+  const suivis = mere === null ? general : poser(general, lireIci(await $.store.get(`ici:${mere}`)))
+  const vus = poser(suivis, siens)
+  const autre = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b)
+  let aChange = false
 
-  if (JSON.stringify(lus) !== JSON.stringify(await read($, reglages))) {
-    await update($, reglages, () => lus)
+  if (autre(general, await read($, generaux))) {
+    await update($, generaux, () => general)
+  }
 
-    // Au début, le thème n'est pas encore connu : le poser maintenant montrerait le mauvais un instant.
-    if (!estAuDebut) {
-      await habiller($)
-    }
+  if (autre(suivis, await read($, dessous))) {
+    await update($, dessous, () => suivis)
+  }
+
+  if (autre(vus, await read($, reglages))) {
+    await update($, reglages, () => vus)
+    aChange = true
+  }
+
+  if (autre(siens, await read($, ici))) {
+    await update($, ici, () => siens)
+    aChange = true
+  }
+
+  // Au début, le thème n'est pas encore connu : le poser maintenant montrerait le mauvais un instant.
+  if (aChange && !estAuDebut) {
+    await habiller($)
   }
 }
 
-export async function regler($: EngineInterface, change: Partial<Reglages>) {
+/** Les réglages tels qu'on les voit d'un côté du panneau. */
+export async function reglagesVus($: EngineInterface, ou: Ou | 'auto') {
+  return ou === 'general' ? read($, generaux) : read($, reglages)
+}
+
+/** Ce que cette discussion suit, et ce qu'elle a de propre. */
+export async function etages($: EngineInterface) {
+  return { dessous: await read($, dessous), siens: await read($, ici) }
+}
+
+export type ChangeIci = { [K in keyof Ici]?: Ici[K] | undefined }
+
+/** Règle cette discussion seulement. Une valeur `undefined` la remet comme Général. */
+export async function reglerIci($: EngineInterface, change: ChangeIci) {
+  const avant = lireIci(await $.store.get(await cleIci($)))
+  const neufs = Object.fromEntries(Object.entries({ ...avant, ...change }).filter(([, v]) => v !== undefined))
+  await (Object.keys(neufs).length === 0 ? $.store.delete(await cleIci($)) : $.store.set(await cleIci($), neufs))
   await relireReglages($)
-  const neufs = { ...(await read($, reglages)), ...change }
-  await update($, reglages, () => neufs)
-  await $.store.set('reglages', neufs)
+}
+
+/**
+ * Change des réglages. Sans dire où, c'est là où le réglage se trouve déjà : chez cette discussion si elle a le sien, dans
+ * Général sinon. Les tenues gardées sont à tout le monde.
+ */
+export async function regler($: EngineInterface, change: Partial<Reglages>, ou: Ou | 'auto' = 'auto') {
+  await relireReglages($)
+  const siens = await read($, ici)
+  const estIci = (cle: string) => cle !== 'gardees' && (ou === 'auto' ? cle in siens || (cle === 'couleur' && siens.compagnon !== undefined) : ou === 'discussion')
+  const [pourIci, pourTous] = [true, false].map(v => Object.fromEntries(Object.entries(change).filter(([cle]) => estIci(cle) === v)))
+
+  if (pourTous !== undefined && Object.keys(pourTous).length > 0) {
+    await $.store.set('reglages', { ...(await read($, generaux)), ...pourTous })
+  }
+
+  if (pourIci !== undefined && Object.keys(pourIci).length > 0) {
+    await reglerIci($, pourIci)
+  } else {
+    await relireReglages($)
+  }
+}
+
+/** Cette discussion n'a plus rien à elle : tout suit de nouveau Général. */
+export async function toutSuivre($: EngineInterface) {
+  await $.store.delete(await cleIci($))
+  await $.store.delete(await cleSeance($))
+  await update($, choix, () => null)
+  await relireReglages($)
   await habiller($)
 }
 
@@ -204,13 +287,14 @@ export async function famille($: EngineInterface) {
   const { mere, couleur: sienne, estSue } = await read($, lignee)
   // Né d'une autre discussion, c'est un petit : il garde la couleur qu'il a là-bas, et n'a pas encore de garde-robe.
   const estPetit = mere !== null
-  const couleur = estPetit ? sienne : hexDe(r.couleur, (await themeActuel($)).accent)
+  const choisie = hexDe(r.couleur, (await themeActuel($)).accent)
+  const couleur = estPetit ? robeDe(r.compagnon, sienne, choisie) : choisie
   const tous = r.petits ? await read($, petits) : []
   colorer(couleursPetits, tous.map(p => p.id), couleur)
-  const aspect: Aspect = { couleur, ...(!estPetit && estFinition(r.couleur) && { finition: r.couleur }), tenue: estPetit ? {} : r.tenue, lampes: allumer(r.lampes), temperament: r.temperament }
+  const aspect: Aspect = { couleur, ...(!estPetit && estFinition(r.couleur) && { finition: r.couleur }), tenue: estPetit ? {} : r.tenue, lampes: allumer(r.lampes), temperament: r.temperament, compagnon: r.compagnon }
 
   // Un petit ne parle pas. Tant qu'on ne sait pas si c'en est un, il se tait aussi.
-  return { aspect, estPetit, estMuet: estPetit || !estSue, tous: tous.map(p => ({ ...p, couleur: couleursPetits.get(p.id) ?? couleur })) }
+  return { aspect, estPetit, estMuet: estPetit || !estSue, tous: tous.map(p => ({ ...p, couleur: robeDe(r.compagnon, couleursPetits.get(p.id) ?? couleur, choisie) })) }
 }
 
 /** Les couleurs des petits, pour que chacun garde la sienne dans sa propre discussion. */
@@ -218,7 +302,8 @@ const COULEURS_PETITS = 'petits-couleurs'
 const lireCouleurs = (v: unknown) => Object.fromEntries(Object.entries(typeof v === 'object' && v !== null ? v : {}).filter((c): c is [string, string] => typeof c[1] === 'string'))
 
 export async function partagerCouleurs($: EngineInterface) {
-  const { tous } = await famille($)
+  // La sienne, d'avant le compagnon : en changer ne la lui fait pas perdre.
+  const tous = (await famille($)).tous.map(p => ({ id: p.id, couleur: couleursPetits.get(p.id) ?? p.couleur }))
   const avant = lireCouleurs(await $.store.get(COULEURS_PETITS))
 
   if (tous.some(p => avant[p.id] !== p.couleur)) {
@@ -249,6 +334,10 @@ export async function relireLignee($: EngineInterface, estAuDebut = false) {
 
   if (su.mere !== mere || su.couleur !== couleur || su.estSue !== estSue) {
     await update($, lignee, () => ({ mere, couleur, estSue }))
+
+    if (su.mere !== mere) {
+      await relireReglages($, estAuDebut)
+    }
   }
 }
 
@@ -288,14 +377,13 @@ export async function mettre($: EngineInterface, voulu: string, pour: Portee) {
         : { ...reste, projets: cle === '' ? ailleurs : { ...ailleurs, [p.cle]: cle }, ...(defaut !== undefined && { defaut }) }
     await update($, themes, () => neufs)
     await $.store.set('themes', neufs)
-    // Sans ça, le choix propre à cette discussion cacherait celui qu'on vient de faire.
-    await update($, choix, () => null)
-    await $.store.delete(await cleSeance($))
   }
   await habiller($)
   const ou = pour === 'discussion' ? tr('cette discussion') : pour === 'projet' ? tr('le projet {nom}', { nom: p.nom }) : tr('toutes les discussions sans thème à elles')
 
-  return cle === '' ? tr('Thème automatique pour {ou}.', { ou }) : tr('Thème {nom} pour {ou}.', { nom: tr(AMBIANCES[cle]?.nom ?? cle), ou })
+  const fait = cle === '' ? tr('Thème automatique pour {ou}.', { ou }) : tr('Thème {nom} pour {ou}.', { nom: tr(AMBIANCES[cle]?.nom ?? cle), ou })
+
+  return pour !== 'discussion' && (await read($, choix)) !== null ? `${fait} ${tr('Cette discussion garde le sien.')}` : fait
 }
 
 /** Change ce qui vaut partout, sans toucher aux thèmes choisis. */

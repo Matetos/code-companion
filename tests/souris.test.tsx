@@ -169,7 +169,6 @@ test('le flou se règle dans le panneau, et survit à un changement de thème', 
   await $.session.start(depart(JEU))
   const ui = await $.ui.mount({ ...PANE, requestId: 'ambiance', surface: 'desktop' })
   await ui.press({ key: 'flou-fort' })
-  await ui.press({ key: 'pour-tous' })
   await ui.press({ key: 'ambiance-lagon' })
   await ui.press({ key: 'flou-net' })
   expect(vitres[0]).toBe(8)
@@ -184,18 +183,19 @@ test('les réglages se gardent, et chaque petit a sa couleur', async ($, on) => 
   discussion(on, 'a', magasin)
   await $.session.start(depart(JEU))
   const ui = await $.ui.mount({ ...PANE, requestId: 'ambiance', surface: 'desktop' })
-  await ui.press({ key: 'onglet-claude' })
+  await ui.press({ key: 'onglet-divers' })
   bruits.length = 0
   await ui.press({ key: 'bruits-non' })
   expect(bruits).toEqual([])
   await ui.press({ key: 'bruits-fort' })
   expect(bruits).toEqual(['sons/pique.wav'])
+  await ui.press({ key: 'mouvement-leger' })
+  await ui.press({ key: 'onglet-claude' })
   await ui.press({ key: 'parole-discret' })
   await ui.press({ key: 'temperament-calme' })
-  await ui.press({ key: 'bot-false' })
   await ui.press({ key: 'taille-geante' })
-  await ui.press({ key: 'taille-petits-mini' })
-  await ui.press({ key: 'mouvement-leger' })
+  await ui.press({ key: 'bot-false' })
+  await ui.press({ key: 'taillePetits-mini' })
   await ui.press({ key: 'onglet-tenue' })
   await ui.press({ key: 'rayon-couleur' })
   await ui.press({ key: 'couleur-vert' })
@@ -222,6 +222,7 @@ test('les réglages se gardent, et chaque petit a sa couleur', async ($, on) => 
     parole: 'discret',
     bruits: 'fort',
     couleur: 'vert',
+    compagnon: 'claude',
     temperament: 'calme',
     langue: 'auto',
     tenue: { tete: 'couronne' },
@@ -343,7 +344,7 @@ test('un ordinateur en anglais a un panneau traduit, et la langue se force', asy
   const parlee = async () => ((await ui.find({ type: 'Client', key: 'mascotte' }))?.props.props as { langue: string }).langue
   expect(await parlee()).toBe('en')
   const panneau = await $.ui.mount({ ...PANE, requestId: 'ambiance', surface: 'desktop' })
-  await panneau.press({ key: 'onglet-claude' })
+  await panneau.press({ key: 'onglet-divers' })
   await panneau.press({ key: 'langue-fr' })
   expect(await parlee()).toBe('fr')
   await panneau.unmount()

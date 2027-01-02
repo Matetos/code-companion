@@ -1,12 +1,16 @@
-import type { Effort, Emplacement, Etat, Geste, Humeur, Lampes, Petit, Temperament, Tenue } from '../types'
+import type { Compagnon, Effort, Emplacement, Etat, Geste, Humeur, Lampes, Petit, Temperament, Tenue } from '../types'
 import { entrer, grandir, varianteDe } from './attitudes'
 import { auSol } from './attitudes/outils'
+import { A_LUI, ajuster, auVisage, corpsBidouf, dosBidouf, SUIE } from './bidouf'
+import { corpsCompagnon, dosCompagnon, mainDe } from './compagnons'
+import { corpsPousse, especeDe } from './pousses'
 import { porter } from './cosmetiques'
 import { allumer, BLANC, LAMPES_DE_BASE, ORANGE } from './couleurs'
 import { peindre } from './finitions'
 import { allureGadget, derriereGadget, estGadget, type Gadget, GADGETS, objetsGadget, RANGER_MS, SORTIR_MS } from './gadgets'
 import { CALME } from './gadgets-outils'
 import type { Mode } from './jeu'
+import { aCote, CHAIR, corpsJoueur, corpsMaitre, GANT } from './maitre'
 import { TEMPERAMENTS } from './temperaments'
 import { voyant } from './voyant'
 import { allureVoyage, estVoyage, voyageDe } from './voyages'
@@ -26,6 +30,8 @@ export const GRILLE = { l: 20, h: 16 }
 // La silhouette de la mascotte de Claude Code, plus une antenne.
 const CORPS = '#d97757'
 const NOIR = '#1a1210'
+/** L'éclat de ses lunettes de soleil. */
+const REFLET = '#8fa3b8'
 const GRIS = '#cfd6e4'
 const FETE = ['#ffc93c', '#35c46a', '#19c8ff', '#e052d8', '#ff9a2e'] as const
 
@@ -489,7 +495,7 @@ function tenue(effort: Effort, t: number, a: Allure, { tete = '', yeux }: Tenue)
     const y = 7.1 + a.ry * 0.5
     const x = a.rx * 0.5
 
-    return [[4.4 + x, y, 11.2, 0.6, NOIR], [5 + x, y, 4, 2.5, NOIR], [11 + x, y, 4, 2.5, NOIR], [5.6 + x, y + 0.5, 1.2, 0.5, '#8fa3b8'], [11.6 + x, y + 0.5, 1.2, 0.5, '#8fa3b8']]
+    return [[4.4 + x, y, 11.2, 0.6, NOIR], [5 + x, y, 4, 2.5, NOIR], [11 + x, y, 4, 2.5, NOIR], [5.6 + x, y + 0.5, 1.2, 0.5, REFLET], [11.6 + x, y + 0.5, 1.2, 0.5, REFLET]]
   }
   const flotte = 0.5 * onde(t, 700)
   const estCouvert = COUVRE_FRONT.has(tete) || COUVRE_FRONT.has(yeux ?? '')
@@ -541,7 +547,8 @@ export type Vue = {
   /** Ce qui le sépare de l'endroit d'où il est parti, en pixels de sa grille, quand il rentre d'un vol. */
   loin?: { x: number; y: number } | undefined
 }
-export type Role = { allure: (t: number) => Partial<Allure>; devant?: (t: number, a: Allure) => Pixel[]; derriere?: (t: number, a: Allure) => Pixel[] }
+/** `cle` dit de quelle scène il s'agit, et qui il y joue : « petit:tarte ». */
+export type Role = { cle?: string; allure: (t: number) => Partial<Allure>; devant?: (t: number, a: Allure) => Pixel[]; derriere?: (t: number, a: Allure) => Pixel[] }
 
 /** À quoi il ressemble ; tout est facultatif. `lampes` donne de vraies couleurs, pas des clés. */
 export type Aspect = {
@@ -551,6 +558,8 @@ export type Aspect = {
   tenue?: Tenue
   lampes?: Lampes
   temperament?: Temperament
+  /** Claude, le Bidouf, ou un autre. */
+  compagnon?: Compagnon
   /** Un tout-petit : de grands yeux, une tétine, et une grosse antenne de la couleur de son état. */
   bebe?: Petit['etat'] | undefined
 }
@@ -558,7 +567,7 @@ export type Aspect = {
 const ETAT_BEBE: Record<Petit['etat'], Etat> = { travail: 'travail', attente: 'attente', souci: 'souci', fini: 'calme', dodo: 'calme' }
 const ALLUMEES = allumer(LAMPES_DE_BASE)
 
-export function pixels({ pose, geste = 'pense', t, depuis = t, heure = t, regard, effort = 'medium', variante, part = 1, role, loin = { x: 0, y: 0 } }: Vue, { couleur = CORPS, finition, tenue: portes = {}, lampes = ALLUMEES, temperament = 'normal', bebe }: Aspect = {}): Pixel[] {
+export function pixels({ pose, geste = 'pense', t, depuis = t, heure = t, regard, effort = 'medium', variante, part = 1, role, loin = { x: 0, y: 0 } }: Vue, { couleur = CORPS, finition, tenue: portes = {}, lampes = ALLUMEES, temperament = 'normal', compagnon = 'claude', bebe }: Aspect = {}): Pixel[] {
   const estAFond = pose === 'travail' && effort === 'max'
   const autre = varianteDe(variante, pose, geste)
   const voyage = estVoyage(pose) ? voyageDe(pose) : undefined
@@ -568,7 +577,14 @@ export function pixels({ pose, geste = 'pense', t, depuis = t, heure = t, regard
   const { dx, dy, large, haut } = bouge
   // Une attitude a ses objets posés au pixel près : son caractère n'y change que le visage et les bras.
   const a: Allure = { ...bouge, ...caractere.allure?.(pose, bouge, t), ...(autre !== undefined && { dx, dy, large, haut }) }
-  const peau = estAFond ? braise(t) : couleur
+  // Les autres ont la tête et les mains du Bidouf : habits et objets s'y posent pareil.
+  const estBidouf = compagnon !== 'claude'
+  const estMaitre = compagnon === 'maitre'
+  const forme = compagnon === 'claude' || compagnon === 'bidouf' || compagnon === 'maitre' ? undefined : compagnon
+  // Les petits du Cosmonaute ne sont pas des humains.
+  const estPousse = forme === 'cosmonaute' && bebe !== undefined
+  const estNoirci = estBidouf && pose === 'scene' && role?.cle === SUIE.cle && (role.devant?.(depuis, a).length ?? 0) > 0
+  const peau = estAFond ? braise(t) : estNoirci ? SUIE.peau : couleur
   const quelle: Etat = bebe !== undefined ? ETAT_BEBE[bebe] : pose === 'attente' ? 'attente' : pose === 'travail' || pose === 'recu' || pose === 'vol' || pose === 'lecture' ? 'travail' : 'calme'
   const grand = bebe === undefined ? 1 : 1.35
   const clin = a.yeux > 0.3 && a.yeux < 1.25 && (t % 4300 < 130 || (t % 4300 > 260 && t % 4300 < 380 && t % 8600 > 4300))
@@ -591,29 +607,42 @@ export function pixels({ pose, geste = 'pense', t, depuis = t, heure = t, regard
 
     return [[cx - l / 2, cy - h / 2, l, h, NOIR], ...(a.yeux > 1.25 && !clin ? [[cx - l / 2 + 0.15, cy - h / 2 + 0.3, 0.6, 0.7, BLANC] as Pixel] : [])]
   }
-  const corps: Pixel[] = [
+  const antenne: Pixel[] =
+    bebe === undefined
+      ? [[9.7 + fouet * 0.4, 3, 0.6, 2.1, peau], ...voyant(lampes, quelle, t, 10 + fouet, 2.2)]
+      : [[9.4 + fouet * 0.4, 2.8, 1.2, 2.3, peau], ...voyant(lampes, quelle, t, 10 + fouet, 1.5, [2, 1.67])]
+  const tientObjet = estGadget(pose)
+  // Le Maître n'a que ses yeux : ni sourcils froncés, ni lunettes de soleil.
+  const aQueSesYeux = estMaitre && bebe === undefined
+  const auTravail = (estAFond ? colere(t, a, peau).slice(estPousse ? 2 : 0) : pose === 'travail' ? tenue(effort, t, a, habits) : []).filter(p => !aQueSesYeux || (p[4] !== NOIR && p[4] !== REFLET))
+  const lui = { a, peau, habits, heure, antenne, clin, estBebe: bebe !== undefined, tient: tientObjet || autre !== undefined || pose === 'ballon' || pose === 'parachute' || estAFond, estSerieux: pose === 'travail' || pose === 'vexe' }
+  const corps: Pixel[] = estBidouf ? [
+    ...(estPousse ? corpsPousse(couleur, lui, t) : forme !== undefined ? corpsCompagnon(forme, { ...lui, estAFond, pose, t }) : estMaitre ? (bebe === undefined ? corpsMaitre({ ...lui, estAFond, pose, t, temperament, effort }) : corpsJoueur(lui)) : corpsBidouf(lui)),
+    ...auTravail.map(p => (estAFond ? (p[4] === NOIR ? A_LUI.yeux(p) : p) : (effort === 'low' ? A_LUI.yeux : A_LUI.tete)(p))),
+  ] : [
     [4, 5, 12, 8, peau],
     ...porter(habits, ['motif', 'main'], 'devant', heure, a),
     [2, 8.6 - a.gauche, 2.1, 2.1, peau],
     [15.9, 8.6 - a.droit, 2.1, 2.1, peau],
     ...([4.9, 7.1, 11.6, 13.8] as const).map((x, i): Pixel => [x, 12.9, 1.3, 3.1 - (a.pattes[i] ?? 0), peau]),
-    ...(bebe === undefined
-      ? ([[9.7 + fouet * 0.4, 3, 0.6, 2.1, peau], ...voyant(lampes, quelle, t, 10 + fouet, 2.2)] as Pixel[])
-      : ([[9.4 + fouet * 0.4, 2.8, 1.2, 2.3, peau], ...voyant(lampes, quelle, t, 10 + fouet, 1.5, [2, 1.67])] as Pixel[])),
+    ...antenne,
     ...porter(habits, ['pieds', 'dos', 'cou', 'tete'], 'devant', heure, a),
     ...oeil(7),
     ...oeil(13),
     ...porter(habits, ['yeux'], 'devant', heure, a),
     ...(bebe === undefined ? [] : ([[8.5 + a.rx * 0.6, 10.3 + a.ry * 0.5, 3, 1.6, '#6db8ff'], [9.4 + a.rx * 0.6, 11.2 + a.ry * 0.5, 1.2, 1.4, '#e8f4ff']] as Pixel[])),
-    ...(estAFond ? colere(t, a, peau) : pose === 'travail' ? tenue(effort, t, a, habits) : []),
+    ...auTravail,
   ]
   /** Étiré et décalé avec lui. */
   const suivre = ([x, y, l, h, c]: Pixel): Pixel => [10 + (x - 10) * a.large + a.dx, 16 + (y - 16) * a.haut + a.dy, l * a.large, h * a.haut, c]
-  const entier = [...porter(habits, ['dos', 'cou', 'tete', 'yeux', 'main', 'pieds', 'motif'], 'derriere', heure, a), ...corps].map(p => suivre(a.tour === undefined ? p : tourner(a.tour, p)))
+  const derriere = forme !== undefined && !estPousse ? dosCompagnon(forme, { ...lui, estAFond, pose, t }) : estBidouf ? dosBidouf({ habits, heure, a }) : porter(habits, ['dos', 'cou', 'tete', 'yeux', 'main', 'pieds', 'motif'], 'derriere', heure, a)
+  const entier = [...derriere, ...corps].map(p => suivre(a.tour === undefined ? p : tourner(a.tour, p)))
   // La tête en bas, ou caché dans un carton, ses sourcils ne seraient plus au bon endroit.
-  const traits = Math.round(a.tour ?? 0) % 4 === 0 && voyage?.corps === undefined ? (caractere.devant?.(pose, t, a, bebe !== undefined) ?? []) : []
-  const tientObjet = estGadget(pose)
+  const traits = Math.round(a.tour ?? 0) % 4 === 0 && voyage?.corps === undefined ? (caractere.devant?.(pose, t, a, bebe !== undefined || forme === 'cosmonaute') ?? []).filter(p => !aQueSesYeux || aCote(p, a.dx)).map(p => (estBidouf ? auVisage(p) : p)) : []
 
+  // Le Cosmonaute chante sans bouche.
+  const estMuet = forme === 'cosmonaute' && pose === 'micro'
+  const aSaPlace = (p: readonly Pixel[]): Pixel[] => (estBidouf ? ajuster(autre?.cle ?? (pose === 'scene' ? role?.cle : undefined) ?? pose, estMuet ? p.filter(([, , , , c]) => c !== NOIR) : p) : [...p])
   const dessin: Pixel[] = [
     ...grandir(estAFond ? brasier(t, a) : [], part),
     ...(caractere.derriere?.(pose, t, a) ?? []),
@@ -623,8 +652,8 @@ export function pixels({ pose, geste = 'pense', t, depuis = t, heure = t, regard
     ...(voyage?.corps?.(depuis, entier) ?? entier),
     // Un livre ou des lunettes passent devant son visage.
     ...(tientObjet ? traits : []),
-    ...(voyage?.devant?.(depuis, a, loin) ?? []),
-    ...grandir(pose === 'scene' ? (role?.devant?.(depuis, a) ?? []) : autre !== undefined ? auSol(autre.devant?.(t, depuis, a, peau) ?? []) : objets(pose, geste, t, depuis, a, peau, bebe !== undefined), part),
+    ...aSaPlace(voyage?.devant?.(depuis, a, loin) ?? []),
+    ...grandir(aSaPlace(pose === 'scene' ? (estNoirci ? [] : (role?.devant?.(depuis, a) ?? [])) : autre !== undefined ? auSol(autre.devant?.(t, depuis, a, peau) ?? []) : objets(pose, geste, t, depuis, a, estMaitre ? (bebe === undefined ? GANT : CHAIR) : estPousse ? especeDe(couleur).peau : forme !== undefined ? mainDe(forme, peau) : peau, bebe !== undefined)), part),
     ...(tientObjet ? [] : traits),
     ...grandir(estAFond ? eclats(geste, t, a) : [], part),
   ]

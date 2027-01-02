@@ -31,6 +31,9 @@ export type Themes = { defaut?: string; projets: Record<string, string>; flou?: 
 /** Son caractère : il change ses gestes, ses réactions et ses mots. */
 export type Temperament = 'normal' | 'calme' | 'rieur' | 'gentil' | 'violent'
 
+/** Qui vit sur la barre. Ses petits sont comme lui. */
+export type Compagnon = 'claude' | 'bidouf' | 'maitre' | 'sac' | 'guerrier' | 'cosmonaute'
+
 /** La langue des paroles et des panneaux ; `auto` suit celle de l'ordinateur. */
 export type Langue = 'auto' | 'fr' | 'en'
 
@@ -58,7 +61,7 @@ export type Taille = 'mini' | 'petite' | 'normale' | 'grande' | 'geante'
 /** Ce qu'on accepte de dépenser pour que ça bouge. */
 export type Mouvement = 'fluide' | 'equilibre' | 'leger'
 
-/** Ce qui se règle dans le panneau, pour toutes les discussions. */
+/** Ce qui se règle dans le panneau. */
 export type Reglages = {
   taille: Taille
   /** Celle des petits, par rapport à leur taille habituelle. */
@@ -72,6 +75,7 @@ export type Reglages = {
   style: boolean
   /** Une clé de `COULEURS` ou de `FINITIONS`, ou « theme ». */
   couleur: string
+  compagnon: Compagnon
   temperament: Temperament
   langue: Langue
   tenue: Tenue
@@ -82,6 +86,20 @@ export type Reglages = {
   /** Ce qui s'affiche contre le bord droit : des clés de `INFOS`, dans l'ordre. */
   infos: string[]
 }
+
+/** Où s'écrit un réglage : dans Général, la base de toutes les discussions, ou pour celle-ci seulement. */
+export type Ou = 'general' | 'discussion'
+
+/** Ce qui a été réglé pour une seule discussion. Ce qui manque suit Général. */
+export type Ici = Partial<Omit<Reglages, 'gardees'>> & {
+  flou?: Flou
+  /** La taille des jauges, et la forme de celles qui en ont changé. */
+  tailleInfos?: Tableau['taille']
+  formes?: Record<string, Forme>
+}
+
+/** Ce qu'il portait avant, et où c'était réglé ; `auto` : là où le réglage se trouvait. */
+export type Essai = { ou: Ou | 'auto'; tenue?: Tenue; couleur?: string }
 
 export type NomJeu = 'pong' | 'pluie' | 'tape' | 'course'
 /** Les meilleurs scores ; pour Pong, le nombre de victoires. */
@@ -122,7 +140,7 @@ export type Aventure = {
 /** Il vient de gagner quelque chose : un cadeau à ouvrir, et l'objet qu'il y trouve, s'il y en a un. */
 export type Fete = { n: number; objet: string }
 
-export type Onglet = 'themes' | 'claude' | 'tenue' | 'objectifs' | 'infos' | 'bilan'
+export type Onglet = 'themes' | 'claude' | 'tenue' | 'objectifs' | 'infos' | 'divers' | 'bilan'
 /** Ce que le panneau montre : une de ses pages, ou l'accueil d'un nouveau. */
 export type Vue = Onglet | 'accueil'
 
@@ -240,11 +258,18 @@ declare module 'claude-code' {
       secours: Shaped<Secours>
       rayon: Rayon
       /** Les tenues et les couleurs essayées avant celles-ci, pour revenir en arrière. */
-      essayees: Shaped<Gardee[]>
+      essayees: Shaped<Essai[]>
       /** La salle de jeux : fermée, ouverte sur son menu, ou sur un jeu. */
       salle: NomJeu | 'menu' | null
       records: Shaped<Records>
+      /** Ce qui s'applique ici : Général, recouvert par ce que cette discussion a de propre. */
       reglages: Shaped<Reglages>
+      generaux: Shaped<Reglages>
+      /** Ce que suit cette discussion : Général, ou celle d'où elle vient. */
+      dessous: Shaped<Reglages>
+      ici: Shaped<Ici>
+      /** Le côté ouvert dans le panneau. */
+      ou: Ou
       nom: string
       dossier: string
       humeur: Humeur

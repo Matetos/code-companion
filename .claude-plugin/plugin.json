@@ -1,6 +1,6 @@
 {
   "name": "code-companion",
-  "version": "0.37.1",
+  "version": "0.41.3",
   "description": "A tiny living Claude above your prompt, animated scenery per project, gauges, mini-games and goals to unlock.",
   "author": { "name": "Matetos" },
   "license": "MIT",

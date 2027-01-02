@@ -32,7 +32,7 @@ const Lecteur: ClientModule<{ texte: string; attenteMs: number; dureeMs: number;
         t >= 0 &&
         t < dureeMs &&
         !surface.isMotionReduced &&
-        petits.flatMap((p, i) => corps(Box, fouiller(texte, surface.columns, dureeMs, t, i), { pose: 'lecture', t: t + 700 * i }, { ...(aspect.lampes !== undefined && { lampes: aspect.lampes }), bebe: p.etat, couleur: p.couleur }))}
+        petits.flatMap((p, i) => corps(Box, fouiller(texte, surface.columns, dureeMs, t, i), { pose: 'lecture', t: t + 700 * i }, { ...(aspect.lampes !== undefined && { lampes: aspect.lampes }), compagnon: aspect.compagnon ?? 'claude', bebe: p.etat, couleur: p.couleur }))}
       {surface.columns > 0 &&
         t >= 0 &&
         t < dureeMs &&

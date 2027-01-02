@@ -2,23 +2,21 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
 import type { Flou, Portee } from '../types'
-import { type Ambiance, AMBIANCES, estAmbiance, type Groupe, GROUPES, VITRES } from './ambiances'
-import { basculerFavori, cleActuelle, composer, favorisActuels, flouActuel, mettre, mettreFlou, projetActuel, regler, soiActuel, SURPRISE, themeActuel } from './etat'
+import { type Ambiance, AMBIANCES, DEFAUT, estAmbiance, type Groupe, GROUPES, VITRES } from './ambiances'
+import { basculerFavori, cleActuelle, cleSuivie, composer, favorisActuels, flouGeneral, mettre, mettreFlou, projetActuel, soiActuel, SURPRISE } from './etat'
 import type { Cadre } from './panneau'
+import { OUI_NON } from './panneau-claude'
 import { progresser } from './progres'
 import { AUCUN } from './projets'
-import { DE_BASE, FORME_REGLAGES } from './reglages'
 import { DECORS_A_SOI, type DecorASoi, type Teinte, TEINTES } from './soi'
 import { vignette } from './apercus'
 
 // Le moteur veut chaque atome écrit dans le fichier qui s'en sert.
 const choix = atom({ plugin: 'code-companion', key: 'choix' } as const, null)
 const themes = atom({ plugin: 'code-companion', key: 'themes' } as const, { projets: {} }, { shape: 'themes-1' })
-const portee = atom({ plugin: 'code-companion', key: 'portee' } as const, 'discussion')
-const reglages = atom({ plugin: 'code-companion', key: 'reglages' } as const, DE_BASE, { shape: FORME_REGLAGES })
+const portee = atom({ plugin: 'code-companion', key: 'portee' } as const, 'tous')
 const etalage = atom({ plugin: 'code-companion', key: 'etalage' } as const, 'tous')
 
-const OUI_NON = [[true, 'Oui'], [false, 'Non']] as const
 /** Les rayons du panneau : tout, les favoris, puis une famille à la fois. */
 const RAYONS: Readonly<Record<string, string>> = { tous: 'Tous', favoris: 'Favoris', ...GROUPES, soi: 'À moi' }
 const TOUS = Object.keys(AMBIANCES)
@@ -26,24 +24,29 @@ const TOUS = Object.keys(AMBIANCES)
 const PARTS = [['fond', 'Le fond'], ['lumiere', 'La lumière'], ['touche', 'Les boutons']] as const
 
 /** Le thème de la discussion, du projet ou de tout, et ce qui va avec. */
-export async function pageThemes($: EngineInterface, { elements, tr, ligne }: Cadre) {
+export async function pageThemes($: EngineInterface, { elements, tr, ou, siens, changer, ligne, rangee, reglage, groupe }: Cadre) {
   const { Box, Button, Text } = elements
   const p = await projetActuel($)
   const t = await read($, themes)
   const estSansProjet = p.cle === AUCUN.cle
-  const voulue = await read($, portee)
-  const pour = estSansProjet && voulue === 'projet' ? 'discussion' : voulue
-  const choisie = pour === 'discussion' ? await read($, choix) : pour === 'projet' ? t.projets[p.cle] : t.defaut
-  const enCours = await cleActuelle($)
-  const actuel = await themeActuel($)
+  const sien = await read($, choix)
+  // Un projet peut avoir son thème : c'est une affaire de Général.
+  const duProjet = [t.projets[p.cle], p.ambiance].find(estAmbiance)
+  const general = estAmbiance(t.defaut) ? t.defaut : DEFAUT
+  const pour: Portee = ou === 'discussion' ? 'discussion' : !estSansProjet && (await read($, portee)) === 'projet' ? 'projet' : 'tous'
+  const choisie = pour === 'discussion' ? sien : pour === 'projet' ? t.projets[p.cle] : general
+  // Ce que le côté ouvert donne, et le thème suivi quand il n'a rien choisi.
+  const suivie = pour === 'discussion' ? await cleSuivie($) : pour === 'projet' ? (estAmbiance(p.ambiance) ? p.ambiance : general) : null
+  const enCours = estAmbiance(choisie) ? choisie : (suivie ?? general)
+  const porte = await cleActuelle($)
   const soi = await soiActuel($)
   const favoris = await favorisActuels($)
   const estFavori = favoris.includes(enCours)
-  const flou = await flouActuel($)
-  const r = await read($, reglages)
+  const actuel: Ambiance = enCours === 'soi' ? { ...(AMBIANCES.soi as Ambiance), accent: TEINTES[soi.touche].hex } : (AMBIANCES[enCours] as Ambiance)
+  const flou = await flouGeneral($)
   const garde = await read($, etalage)
   const ouvert = Object.hasOwn(RAYONS, garde) ? garde : 'tous'
-  const portees: [Portee, string][] = [['discussion', tr('Cette discussion')], ...(estSansProjet ? [] : [['projet', p.nom] as [Portee, string]]), ['tous', tr('Partout')]]
+  const portees: [Portee, string][] = [['tous', tr('Toutes les discussions')], ['projet', tr('Le projet {nom}', { nom: p.nom })]]
   const detailDe = (a: Ambiance) => (a.estSombre ? tr('{detail}, toujours sombre', { detail: tr(a.detail) }) : tr(a.detail))
 
   /** L'image d'un thème ; là où les dessins manquent, ses deux couleurs. */
@@ -87,7 +90,7 @@ export async function pageThemes($: EngineInterface, { elements, tr, ligne }: Ca
     )
   }
 
-  const rangee = (cles: readonly string[]) => (
+  const etagere = (cles: readonly string[]) => (
     <Box flexWrap="wrap" columnGap="sm" rowGap="md">
       {cles.map(carte)}
     </Box>
@@ -132,8 +135,38 @@ export async function pageThemes($: EngineInterface, { elements, tr, ligne }: Ca
   )
   const familles = (ouvert === 'tous' ? Object.keys(GROUPES) : ouvert in GROUPES ? [ouvert] : []) as Groupe[]
 
+  const nommer = (cle: string) => tr(AMBIANCES[cle]?.nom ?? cle)
+  const suivre = suivie !== null && (
+    <Button
+      key="ambiance-suivre"
+      label={pour === 'projet' ? tr('Comme les autres : {nom}', { nom: nommer(suivie) }) : duProjet === undefined ? tr('Comme Général : {valeur}', { valeur: nommer(suivie) }) : tr('Comme le projet : {nom}', { nom: nommer(suivie) })}
+      variant={estAmbiance(choisie) ? 'secondary' : 'primary'}
+      onPress={async () => {
+        await mettre($, '', pour)
+        await progresser($)
+      }}
+    />
+  )
+
   return (
-    <Box flexDirection="column" gap="lg">
+    <Box flexDirection="column" gap="md">
+      {ou === 'general' && !estSansProjet && (
+        <Box key="pour-quoi" flexDirection="column" gap="xs">
+          <Text weight="semibold">{tr('Le décor de quoi ?')}</Text>
+          <Box flexWrap="wrap" gap="xs">
+            {portees.map(([cle, titre]) => (
+              <Button
+                key={`pour-${cle}`}
+                label={titre}
+                variant={cle === pour ? 'primary' : 'secondary'}
+                onPress={async () => {
+                  await update($, portee, () => cle)
+                }}
+              />
+            ))}
+          </Box>
+        </Box>
+      )}
       <Box alignItems="center" gap="md">
         <Box flexShrink={0}>{image(enCours, actuel, 96)}</Box>
         <Box flexDirection="column" gap="xs" flexShrink={1}>
@@ -141,11 +174,12 @@ export async function pageThemes($: EngineInterface, { elements, tr, ligne }: Ca
           <Text dimColor>{detailDe(actuel)}</Text>
         </Box>
       </Box>
-      <Box flexWrap="wrap" gap="sm">
+      <Box flexWrap="wrap" gap="xs">
+        {suivre}
         <Button
           key="surprise"
-          label={tr('Surprends-moi')}
-          variant="primary"
+          label={`🎲 ${tr('Surprends-moi')}`}
+          variant="secondary"
           onPress={async () => {
             await mettre($, SURPRISE, pour)
             await progresser($)
@@ -153,47 +187,31 @@ export async function pageThemes($: EngineInterface, { elements, tr, ligne }: Ca
         />
         <Button key="favori" label={estFavori ? `★ ${tr('Favori')}` : `☆ ${tr('Garder en favori')}`} variant="secondary" onPress={() => basculerFavori($, enCours)} />
       </Box>
-      <Box flexDirection="column" gap="sm">
-        <Text weight="semibold">{tr('Pour quoi ?')}</Text>
-        <Box flexWrap="wrap" gap="sm">
-          {portees.map(([cle, titre]) => (
-            <Button
-              key={`pour-${cle}`}
-              label={titre}
-              variant={cle === pour ? 'primary' : 'secondary'}
-              onPress={async () => {
-                await update($, portee, () => cle)
-              }}
-            />
-          ))}
-          <Button
-            key="ambiance-auto"
-            label={`${estAmbiance(choisie) ? '' : '✓ '}${tr('Automatique')}`}
-            variant="secondary"
-            onPress={async () => {
-              await mettre($, '', pour)
-              await progresser($)
-            }}
-          />
-        </Box>
-        <Text dimColor>{tr('Le thème d’une discussion passe avant celui du projet, puis celui de partout.')}</Text>
-      </Box>
-      {ligne<Flou>('flou', 'Flou du décor', 'Derrière la zone de texte et les panneaux.', flou, (Object.keys(VITRES) as Flou[]).map(f => [f, VITRES[f].nom] as const), v => mettreFlou($, v))}
-      {ligne('style', 'Messages assortis au thème', '', r.style, OUI_NON, v => regler($, { style: v }))}
+      {ou === 'general' && porte !== enCours && (
+        <Text key="autre-theme" dimColor>
+          {sien !== null ? tr('Cette discussion a le sien : {valeur}.', { valeur: nommer(porte) }) : tr('Ici, c’est « {nom} » : le projet a le sien.', { nom: nommer(porte) })}
+        </Text>
+      )}
+      {groupe(
+        'autour',
+        'Autour du décor',
+        rangee<Flou>({ cle: 'flou', titre: 'Flou du décor', aide: 'Derrière la zone de texte et les panneaux.', valeurs: (Object.keys(VITRES) as Flou[]).map(f => [f, VITRES[f].nom] as const), general: flou, suivie: flou, propre: siens.flou, choisir: v => (ou === 'general' && v !== undefined ? mettreFlou($, v) : changer({ flou: v })) }),
+        reglage('style', 'Messages assortis au thème', '', OUI_NON),
+      )}
       {ligne('etalage', 'Choisir un décor', '☾ : toujours sombre, même quand l’app est claire.', ouvert, Object.entries(RAYONS), async v => {
         await update($, etalage, () => v)
       })}
-      {ouvert === 'favoris' && (favoris.length > 0 ? rangee(favoris) : <Text dimColor>{tr('Aucun favori pour l’instant. Mets un thème qui te plaît, puis touche « Garder en favori », en haut.')}</Text>)}
+      {ouvert === 'favoris' && (favoris.length > 0 ? etagere(favoris) : <Text dimColor>{tr('Aucun favori pour l’instant. Mets un thème qui te plaît, puis touche « Garder en favori », en haut.')}</Text>)}
       {familles.map(g => (
         <Box key={`famille-${g}`} flexDirection="column" gap="sm">
           {ouvert === 'tous' && <Text weight="semibold">{tr(GROUPES[g])}</Text>}
-          {rangee(TOUS.filter(cle => cle !== 'soi' && AMBIANCES[cle]?.groupe === g))}
+          {etagere(TOUS.filter(cle => cle !== 'soi' && AMBIANCES[cle]?.groupe === g))}
         </Box>
       ))}
       {(ouvert === 'tous' || ouvert === 'soi') && (
         <Box key="famille-soi" flexDirection="column" gap="sm">
           <Text weight="semibold">{tr('À moi')}</Text>
-          {rangee(['soi'])}
+          {etagere(['soi'])}
           {atelier}
         </Box>
       )}

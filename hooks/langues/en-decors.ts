@@ -81,5 +81,4 @@ export const EN_DECORS: Readonly<Record<string, string>> = {
   'Choisir un décor': 'Pick a scene',
   '☾ : toujours sombre, même quand l’app est claire.': '☾: always dark, even when the app is light.',
   'Aucun favori pour l’instant. Mets un thème qui te plaît, puis touche « Garder en favori », en haut.': 'No favorites yet. Try on a theme you like, then hit “Keep as favorite” up top.',
-  'Le thème d’une discussion passe avant celui du projet, puis celui de partout.': 'A chat’s theme beats its project’s, which beats the one for everywhere.',
 }

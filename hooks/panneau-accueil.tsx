@@ -6,17 +6,17 @@ import { AMBIANCES } from './ambiances'
 import { vignette } from './apercus'
 import type { Aspect } from './bot'
 import { allumer, COULEURS, hexDe } from './couleurs'
-import { bruiter, cleActuelle, mettre, PANNEAU, regler, SURPRISE, themeActuel, trActuel } from './etat'
+import { bruiter, cleActuelle, mettre, PANNEAU, regler, reglagesVus, SURPRISE, themeActuel, trActuel } from './etat'
 import { estFinition } from './finitions'
 import { lireAventure } from './aventure'
 import type { Cadre } from './panneau'
+import { choixCompagnon } from './panneau-compagnon'
 import { dessinsPrets } from './secours'
 import { annoncer, progresser } from './progres'
-import { DE_BASE, FORME_REGLAGES } from './reglages'
+import { devenir } from './reglages'
 import { TEMPERAMENTS } from './temperaments'
 
 // Le moteur veut chaque atome écrit dans le fichier qui s'en sert.
-const reglages = atom({ plugin: 'code-companion', key: 'reglages' } as const, DE_BASE, { shape: FORME_REGLAGES })
 const lignee = atom({ plugin: 'code-companion', key: 'lignee' } as const, { mere: null, couleur: '', estSue: false }, { shape: 'lignee-2' })
 const onglet = atom({ plugin: 'code-companion', key: 'onglet' } as const, 'themes')
 const accueil = atom({ plugin: 'code-companion', key: 'accueil' } as const, 0)
@@ -61,15 +61,17 @@ async function terminer($: EngineInterface) {
 }
 
 /** Quatre petites pages : sa couleur, son caractère, le décor, et ce qu'il faut savoir. Il change sous les yeux. */
-export async function pageAccueil($: EngineInterface, { elements, tr, ligne }: Cadre) {
+export async function pageAccueil($: EngineInterface, cadre: Cadre) {
+  const { elements, tr, ligne } = cadre
   // Ailleurs que sur le bureau, un dessin qu'on ne sait pas montrer laisse la place au nom du bouton.
   const { Box, Button, Client, Svg, Text } = elements as Elements['desktop']
   const cle = await dessinsPrets($)
-  const r = await read($, reglages)
+  // Un nouveau règle la base de toutes ses discussions.
+  const r = await reglagesVus($, 'general')
   const page = Math.max(0, Math.min(ETAPES - 1, await read($, accueil)))
   const { accent } = await themeActuel($)
   const ici = await cleActuelle($)
-  const aspect: Aspect = { couleur: hexDe(r.couleur, accent), ...(estFinition(r.couleur) && { finition: r.couleur }), tenue: r.tenue, lampes: allumer(r.lampes), temperament: r.temperament }
+  const aspect: Aspect = { couleur: hexDe(r.couleur, accent), ...(estFinition(r.couleur) && { finition: r.couleur }), tenue: r.tenue, lampes: allumer(r.lampes), temperament: r.temperament, compagnon: r.compagnon }
   const aller = async (n: number) => {
     await update($, accueil, () => n)
   }
@@ -77,10 +79,11 @@ export async function pageAccueil($: EngineInterface, { elements, tr, ligne }: C
   const couleurs = (
     <Box key="accueil-couleur" flexDirection="column" gap="sm">
       <Text>{tr('Je vis au-dessus de ta barre de texte. Je travaille quand Claude travaille, et le reste du temps, je m’occupe.')}</Text>
+      {choixCompagnon(cadre, 'accueil-compagnon', 'Tu me veux comment ?', '', r.compagnon, accent, v => regler($, devenir(r, v), 'general'))}
       <Text weight="semibold">{tr('Tu me veux de quelle couleur ?')}</Text>
       <Box flexWrap="wrap" gap="xs">
         {Object.entries(COULEURS).map(([cle, c]) => (
-          <Button key={`accueil-couleur-${cle}`} label={tr(c.nom)} plain onPress={() => regler($, { couleur: cle })}>
+          <Button key={`accueil-couleur-${cle}`} label={tr(c.nom)} plain onPress={() => regler($, { couleur: cle }, 'general')}>
             <Box width={4} height={2} backgroundColor={c.hex} justifyContent="center" alignItems="center">
               <Text color="#1a1210" weight="bold">
                 {r.couleur === cle ? '✓' : ' '}
@@ -94,12 +97,12 @@ export async function pageAccueil($: EngineInterface, { elements, tr, ligne }: C
   const caractere = (
     <Box key="accueil-caractere" flexDirection="column" gap="lg">
       {ligne<Temperament>('accueil-temperament', 'J’ai quel caractère ?', TEMPERAMENTS[r.temperament].aide, r.temperament, (Object.keys(TEMPERAMENTS) as Temperament[]).map(t => [t, TEMPERAMENTS[t].nom] as const), async v => {
-        await regler($, { temperament: v })
+        await regler($, { temperament: v }, 'general')
         await progresser($)
       })}
-      {ligne<Reglages['parole']>('accueil-parole', 'Je parle beaucoup ?', '', r.parole, [['muet', 'Muet'], ['discret', 'Discret'], ['normal', 'Normal'], ['bavard', 'Bavard']], v => regler($, { parole: v }))}
+      {ligne<Reglages['parole']>('accueil-parole', 'Je parle beaucoup ?', '', r.parole, [['muet', 'Muet'], ['discret', 'Discret'], ['normal', 'Normal'], ['bavard', 'Bavard']], v => regler($, { parole: v }, 'general'))}
       {ligne<Reglages['bruits']>('accueil-bruits', 'Je fais du bruit ?', '', r.bruits, [['non', 'Éteints'], ['doux', 'Doux'], ['fort', 'Forts']], async v => {
-        await regler($, { bruits: v })
+        await regler($, { bruits: v }, 'general')
         await bruiter($, 'pique')
       })}
     </Box>

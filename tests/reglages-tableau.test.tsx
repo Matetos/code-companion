@@ -28,7 +28,7 @@ test('les réglages : tableau tout prêt, ordre, forme, taille, et l’aperçu',
   await ui.press({ key: 'info-semaine' })
   expect(infos()).toEqual(['session', 'heure'])
   await ui.press({ key: 'info-forme-session' })
-  await ui.press({ key: 'taille-petite' })
+  await ui.press({ key: 'tailleInfos-petite' })
   await ui.press({ key: 'rythme-long' })
   expect(magasin.get('tableau')).toMatchObject({ taille: 'petite', formes: { session: 'anneau' }, rythme: 'long' })
   expect((await ui.find({ type: 'Client', key: 'apercu' }))?.props.props).toMatchObject({ taille: 'petite', mesures: [{ cle: 'session', forme: 'anneau' }, { cle: 'heure' }], estApercu: true })

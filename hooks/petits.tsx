@@ -1,6 +1,6 @@
 import type { ClientModule, ClientPointerEvent, ClientSurface } from 'claude-code'
 
-import type { Geste, Jouee, Lampes, Mouvement, Petit } from '../types'
+import type { Compagnon, Geste, Jouee, Lampes, Mouvement, Petit } from '../types'
 import type { Pixel, Pose } from './bot'
 import { bruitDe } from './bruits'
 import { auTrot, entreEux, presDe, roleDuPetit, VIENT_MS } from './caracteres/scene'
@@ -28,6 +28,8 @@ type Props = {
   estCouvert: boolean
   scene: Jouee
   lampes: Lampes
+  /** Ils sont comme le grand. */
+  compagnon?: Compagnon
   /** Combien de fois leur taille habituelle, et l'échelle du grand. */
   taille: number
   grand: number
@@ -477,7 +479,7 @@ const Petits: ClientModule<Props, Etat> = (props, surface) => {
 
         const scene = sceneDe(b.scene)
         const depuis = b.jeu?.t ?? t - b.debut
-        const aspect = { bebe: b.petit.etat, couleur: b.petit.couleur, lampes: props.lampes }
+        const aspect = { bebe: b.petit.etat, couleur: b.petit.couleur, lampes: props.lampes, compagnon: props.compagnon ?? 'claude' }
 
         if (pose === 'scene' && scene !== undefined) {
           const lui = maison(surface, grand(vivant))
@@ -488,7 +490,7 @@ const Petits: ClientModule<Props, Etat> = (props, surface) => {
         }
 
         if (pose === 'course' && b.estParti && scene?.petit.emporte !== undefined) {
-          return corps(Box, p, { pose: 'scene', t: moi, depuis, role: { allure: auTrot, devant: scene.petit.emporte } }, aspect)
+          return corps(Box, p, { pose: 'scene', t: moi, depuis, role: { cle: `petit:${scene.cle}`, allure: auTrot, devant: scene.petit.emporte } }, aspect)
         }
 
         return corps(Box, p, { pose, geste, t: moi, depuis, regard, loin: b.jeu === null ? undefined : loinDe(b.jeu, p, miroir) }, aspect, miroir)
@@ -506,7 +508,7 @@ const Petits: ClientModule<Props, Etat> = (props, surface) => {
             Box,
             { x: 0, y: RAPPEL.h - TAILLE.h * RAPPEL.echelle - (estVise ? 0.25 * Math.abs(Math.sin(t / 160)) : 0), s: RAPPEL.echelle },
             { pose: estVise ? 'attente' : 'repos', t: estVise ? t : 0 },
-            { bebe: 'dodo', couleur: rappel.caches[0]?.couleur ?? '#d97757', lampes: props.lampes },
+            { bebe: 'dodo', couleur: rappel.caches[0]?.couleur ?? '#d97757', lampes: props.lampes, compagnon: props.compagnon ?? 'claude' },
           )}
           <Box position="absolute" left={TAILLE.l * RAPPEL.echelle + 0.3} bottom={0}>
             <Text color={props.encre} bold>

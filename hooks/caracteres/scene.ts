@@ -57,6 +57,7 @@ export const roleDuPetit = (s: Scene, k = ECHELLE): Role => {
   const r = k / ECHELLE
 
   return {
+    cle: `petit:${s.cle}`,
     allure: t => {
       const a = allure(t)
 
@@ -66,6 +67,9 @@ export const roleDuPetit = (s: Scene, k = ECHELLE): Role => {
     ...(derriere !== undefined && { derriere }),
   }
 }
+
+/** Le rôle du grand, quand il en a un. */
+export const roleDuGrand = (s: Scene | undefined): Role | undefined => s?.grand && { cle: `grand:${s.cle}`, ...s.grand }
 
 /** Tout ce qui se dessine par-dessus les deux, dans la grille du grand ; `k` est la taille du petit par rapport à lui. */
 export function entreEux(s: Scene, t: number, loin: number, k = ECHELLE, tr: La['tr'] = fr => fr): Pixel[] {

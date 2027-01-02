@@ -72,8 +72,8 @@ test('en anglais, le panneau n’a plus un mot de français', async ($, on) => {
   const panneau = await $.ui.mount({ ...PANE, requestId: 'ambiance', surface: 'desktop' })
   const lus = async () => [...(await panneau.findAll({ type: 'Text' })).map(x => x.text), ...(await panneau.findAll({ type: 'Button' })).map(x => String(x.props.label))]
 
-  for (const onglet of ['themes', 'tenue', 'infos', 'bilan', 'claude']) {
-    await panneau.press({ key: `onglet-${onglet}` })
+  for (const cle of ['onglet-themes', 'onglet-tenue', 'onglet-infos', 'onglet-divers', 'onglet-claude', 'ou-discussion', 'temperament-calme', 'onglet-themes', 'onglet-tenue', 'onglet-infos', 'onglet-divers', 'ou-general', 'onglet-claude', 'onglet-bilan']) {
+    await panneau.press({ key: cle })
     const textes = await lus()
     expect(textes.length > 5).toBe(true)
     expect(enFrancais(textes)).toEqual([])
@@ -100,7 +100,7 @@ test('en anglais, son menu n’a plus un mot de français', async ($, on) => {
 test('les commandes se tapent dans la langue choisie, qui change d’un clic', async ($, on) => {
   const magasin = await enAnglais($, on)
   const panneau = await $.ui.mount({ ...PANE, requestId: 'ambiance', surface: 'desktop' })
-  await panneau.press({ key: 'onglet-claude' })
+  await panneau.press({ key: 'onglet-divers' })
   const lus = async () => [...(await panneau.findAll({ type: 'Text' })).map(x => x.text), ...(await panneau.findAll({ type: 'Button' })).map(x => String(x.props.label))]
   // Une commande se tape en anglais aussi, avec le nom du thème traduit.
   const mettre = async (args: string) => ((await $.command.run({ command: 'ambiance', args } as never)) as { text?: string }).text
@@ -108,11 +108,11 @@ test('les commandes se tapent dans la langue choisie, qui change d’un clic', a
   expect((magasin.get('themes') as { defaut: string }).defaut).toBe('pluie')
   expect(await mettre('zzz')).toMatch(/^No such theme\. Pick from: burgundy, midnight,/)
   await panneau.press({ key: 'langue-fr' })
-  expect(await lus()).toEqual(expect.arrayContaining(['Son caractère', 'Muet']))
+  expect(await lus()).toEqual(expect.arrayContaining(['Les bruitages', 'Éteints']))
   expect(await mettre('dunes projet')).toBe('Thème Dunes pour le projet Recettes.')
   expect(await mettre('zzz')).toMatch(/^Thème inconnu\. Au choix : bordeaux, minuit,/)
   await panneau.press({ key: 'langue-en' })
-  expect(await lus()).toEqual(expect.arrayContaining(['Personality', 'Silent']))
+  expect(await lus()).toEqual(expect.arrayContaining(['Sound effects', 'Off']))
   await panneau.unmount()
 })
 

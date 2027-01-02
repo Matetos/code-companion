@@ -35,7 +35,7 @@ import { commandeVoix } from './voix'
 
 // Le moteur veut chaque atome écrit dans le fichier qui s'en sert.
 const choix = atom({ plugin: 'code-companion', key: 'choix' } as const, null)
-const portee = atom({ plugin: 'code-companion', key: 'portee' } as const, 'discussion')
+const portee = atom({ plugin: 'code-companion', key: 'portee' } as const, 'tous')
 const reglages = atom({ plugin: 'code-companion', key: 'reglages' } as const, DE_BASE, { shape: FORME_REGLAGES })
 const records = atom({ plugin: 'code-companion', key: 'records' } as const, {}, { shape: 'records-1' })
 const nom = atom({ plugin: 'code-companion', key: 'nom' } as const, '')
@@ -471,7 +471,7 @@ export const register: Register = on => {
     await update($, humeur, () => 'repos')
     await update($, bulle, () => null)
     oublierTheme()
-    await update($, portee, () => 'discussion')
+    await update($, portee, () => 'tous')
 
     if ((await $.ui.panes()).some(p => p.id === ANCIENNE_TUILE)) {
       await $.ui.close({ id: ANCIENNE_TUILE })
@@ -677,7 +677,7 @@ export const register: Register = on => {
 
       return { text }
     }
-    await ouvrirPanneau($, 'themes')
+    await ouvrirPanneau($, 'themes', 'discussion')
 
     return { text: (await trActuel($))('Choisis un thème dans le panneau. Ou tape par exemple : /ambiance aurore, /ambiance aurore projet, /ambiance aurore partout, /ambiance auto.') }
   })
@@ -850,7 +850,7 @@ export const register: Register = on => {
       await ouvrirSalle($, d.salle)
     }
 
-    if (d.ouvrir === 'themes' || d.ouvrir === 'claude' || d.ouvrir === 'tenue' || d.ouvrir === 'objectifs' || d.ouvrir === 'infos' || d.ouvrir === 'bilan') {
+    if (d.ouvrir === 'themes' || d.ouvrir === 'claude' || d.ouvrir === 'tenue' || d.ouvrir === 'objectifs' || d.ouvrir === 'infos' || d.ouvrir === 'divers' || d.ouvrir === 'bilan') {
       await ouvrirPanneau($, d.ouvrir)
     }
 
@@ -975,7 +975,7 @@ export const register: Register = on => {
         langue,
       },
     }
-    const vuePetits = { key: cle('petits'), width: floatColumns, height: floatRows, props: { petits: tous, caches: renvoyes, arrives: await read($, arrives), taille: TAILLES[r.taillePetits].fois, grand: echelle, mouvement: r.mouvement, estParti, estCouvert: estDeplie, scene: jouee, lampes: aspect.lampes, reserve, fond: p.creux, encre: p.encre, langue } }
+    const vuePetits = { key: cle('petits'), width: floatColumns, height: floatRows, props: { petits: tous, caches: renvoyes, arrives: await read($, arrives), taille: TAILLES[r.taillePetits].fois, grand: echelle, mouvement: r.mouvement, estParti, estCouvert: estDeplie, scene: jouee, lampes: aspect.lampes, compagnon: r.compagnon, reserve, fond: p.creux, encre: p.encre, langue } }
 
     return (
       <Box width={0} height={1}>

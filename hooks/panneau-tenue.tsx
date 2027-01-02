@@ -9,32 +9,22 @@ import { allumer, confondus, COULEURS, DU_THEME, ETATS, hexDe, JEUX_DE_LAMPES, L
 import { langueActuelle, regler, themeActuel, trActuel } from './etat'
 import { estFinition, FINITIONS } from './finitions'
 import type { Cadre } from './panneau'
-import { porterSur, remettre } from './progres'
-import { DE_BASE, FORME_REGLAGES, PENDERIE } from './reglages'
+import { derniereDe, porterSur, remettre, revenir } from './progres'
+import { PENDERIE } from './reglages'
 import { dessinsPrets } from './secours'
 import { type Peau, vignetteDe, vignetteLampe, vignetteLampes, vignettePeau, vignetteTenue } from './vignettes'
 import { EFFET, EFFETS, FORME, FORMES } from './voyant'
 
 // Le moteur veut chaque atome écrit dans le fichier qui s'en sert.
-const reglages = atom({ plugin: 'code-companion', key: 'reglages' } as const, DE_BASE, { shape: FORME_REGLAGES })
 const rayon = atom({ plugin: 'code-companion', key: 'rayon' } as const, 'tenues')
 const aventure = atom({ plugin: 'code-companion', key: 'aventure' } as const, AVENTURE_VIDE, { shape: 'aventure-2' })
-const essayees = atom({ plugin: 'code-companion', key: 'essayees' } as const, [], { shape: 'essayees-1' })
+const essayees = atom({ plugin: 'code-companion', key: 'essayees' } as const, [], { shape: 'essayees-2' })
 
 const TOUS = Object.keys(EMPLACEMENTS) as Emplacement[]
 const ORDRE = Object.keys(ETATS) as Etat[]
 const RAYONS: Record<Rayon, string> = { tenues: 'Tenues', ...EMPLACEMENTS, couleur: 'Couleur', voyant: 'Ampoule' }
 /** Sous chaque petit Claude de l'aperçu, quand on règle l'ampoule. */
 const COURTS: Record<Etat, string> = { travail: 'Travaille', attente: 'T’attend', calme: 'Fini', souci: 'Souci' }
-
-export async function revenir($: EngineInterface) {
-  const derniere = (await read($, essayees)).at(-1)
-
-  if (derniere !== undefined) {
-    await update($, essayees, avant => avant.slice(0, -1))
-    await regler($, derniere)
-  }
-}
 
 type Carte = { cle: string; nom: string; dessin: string; estChoisie: boolean; choisir: () => Promise<void>; /** La clé de sa serrure, quand il en a une. */ serrure?: string }
 
@@ -52,16 +42,15 @@ async function expliquer($: EngineInterface, serrure: string) {
 }
 
 /** La page « Tenue » : lui en haut, puis les rayons de sa garde-robe. */
-export async function pageTenue($: EngineInterface, { elements, tr, ligne }: Cadre) {
+export async function pageTenue($: EngineInterface, { elements, tr, ligne, ou, vus: r, suivre }: Cadre) {
   // Ailleurs que sur le bureau, un dessin qu'on ne sait pas montrer laisse la place au nom du bouton.
   const { Box, Button, Client, Svg, Text } = elements as Elements['desktop']
-  const r = await read($, reglages)
   const ouvert = await read($, rayon)
   const avant = await read($, essayees)
   const { accent } = await themeActuel($)
   const gardees = r.gardees ?? []
   const couleur = hexDe(r.couleur, accent)
-  const peau: Peau = { couleur, ...(estFinition(r.couleur) && { finition: r.couleur }) }
+  const peau: Peau = { couleur, compagnon: r.compagnon, ...(estFinition(r.couleur) && { finition: r.couleur }) }
   const aspect: Aspect = { ...peau, tenue: r.tenue, lampes: allumer(r.lampes) }
   const estHabille = Object.keys(r.tenue).length > 0
 
@@ -124,9 +113,9 @@ export async function pageTenue($: EngineInterface, { elements, tr, ligne }: Cad
                   {
                     cle: `mienne-${i}`,
                     nom: tr('Tenue {n}', { n: i + 1 }),
-                    dessin: vignetteTenue(hexDe(g.couleur, accent), g.tenue),
+                    dessin: vignetteTenue(hexDe(g.couleur, accent), g.tenue, r.compagnon),
                     estChoisie: estMemeTenue(g.tenue, r.tenue) && g.couleur === r.couleur,
-                    choisir: () => remettre($, g),
+                    choisir: () => remettre($, g, ou),
                   },
                 ], 11.4, 84)}
                 <Button key={`jeter-${i}`} plain dimColor label={tr('Jeter')} onPress={() => regler($, { gardees: gardees.filter((_, n) => n !== i) })} />
@@ -138,7 +127,7 @@ export async function pageTenue($: EngineInterface, { elements, tr, ligne }: Cad
       )}
       <Box flexDirection="column" gap="sm">
         {titre('Toutes prêtes')}
-        {cartes(Object.entries(TENUES).map(([cle, c]) => ({ cle: `complete-${cle}`, serrure: `tenue:${cle}`, nom: c.nom, dessin: vignetteTenue(couleur, c.tenue), estChoisie: estMemeTenue(c.tenue, r.tenue), choisir: () => porterSur($, `tenue:${cle}`) })), 11.4, 84)}
+        {cartes(Object.entries(TENUES).map(([cle, c]) => ({ cle: `complete-${cle}`, serrure: `tenue:${cle}`, nom: c.nom, dessin: vignetteTenue(couleur, c.tenue, r.compagnon), estChoisie: estMemeTenue(c.tenue, r.tenue), choisir: () => porterSur($, `tenue:${cle}`, ou) })), 11.4, 84)}
         <Text dimColor>{tr('Sa couleur ne change pas.')}</Text>
       </Box>
     </Box>
@@ -146,8 +135,8 @@ export async function pageTenue($: EngineInterface, { elements, tr, ligne }: Cad
 
   const penderie = (e: Emplacement) =>
     cartes([
-      { cle: `tenue-${e}-`, nom: 'Rien', dessin: vignetteDe(peau, e), estChoisie: r.tenue[e] === undefined, choisir: () => porterSur($, `${e}:`) },
-      ...Object.entries(COSMETIQUES[e]).map(([cle, c]) => ({ cle: `tenue-${e}-${cle}`, serrure: `${e}:${cle}`, nom: c.nom, dessin: vignetteDe(peau, e, cle), estChoisie: r.tenue[e] === cle, choisir: () => porterSur($, `${e}:${cle}`) })),
+      { cle: `tenue-${e}-`, nom: 'Rien', dessin: vignetteDe(peau, e), estChoisie: r.tenue[e] === undefined, choisir: () => porterSur($, `${e}:`, ou) },
+      ...Object.entries(COSMETIQUES[e]).map(([cle, c]) => ({ cle: `tenue-${e}-${cle}`, serrure: `${e}:${cle}`, nom: c.nom, dessin: vignetteDe(peau, e, cle), estChoisie: r.tenue[e] === cle, choisir: () => porterSur($, `${e}:${cle}`, ou) })),
     ])
 
   const couleurs = () => (
@@ -155,13 +144,13 @@ export async function pageTenue($: EngineInterface, { elements, tr, ligne }: Cad
       <Box flexDirection="column" gap="sm">
         {titre('Unies')}
         {cartes([
-          ...Object.entries(COULEURS).map(([cle, c]) => ({ cle: `couleur-${cle}`, nom: c.nom, dessin: vignettePeau(c.hex), estChoisie: r.couleur === cle, choisir: () => porterSur($, `couleur:${cle}`) })),
-          { cle: `couleur-${DU_THEME}`, nom: 'Celle du thème', dessin: vignettePeau(accent), estChoisie: r.couleur === DU_THEME, choisir: () => porterSur($, `couleur:${DU_THEME}`) },
+          ...Object.entries(COULEURS).map(([cle, c]) => ({ cle: `couleur-${cle}`, nom: c.nom, dessin: vignettePeau(c.hex, undefined, r.compagnon), estChoisie: r.couleur === cle, choisir: () => porterSur($, `couleur:${cle}`, ou) })),
+          { cle: `couleur-${DU_THEME}`, nom: 'Celle du thème', dessin: vignettePeau(accent, undefined, r.compagnon), estChoisie: r.couleur === DU_THEME, choisir: () => porterSur($, `couleur:${DU_THEME}`, ou) },
         ])}
       </Box>
       <Box flexDirection="column" gap="sm">
         {titre('Qui bougent')}
-        {cartes(Object.entries(FINITIONS).map(([cle, f]) => ({ cle: `couleur-${cle}`, serrure: `couleur:${cle}`, nom: f.nom, dessin: vignettePeau(f.hex, cle), estChoisie: r.couleur === cle, choisir: () => porterSur($, `couleur:${cle}`) })))}
+        {cartes(Object.entries(FINITIONS).map(([cle, f]) => ({ cle: `couleur-${cle}`, serrure: `couleur:${cle}`, nom: f.nom, dessin: vignettePeau(f.hex, cle, r.compagnon), estChoisie: r.couleur === cle, choisir: () => porterSur($, `couleur:${cle}`, ou) })))}
       </Box>
       <Text dimColor>{tr('Chaque petit a la sienne, au hasard.')}</Text>
     </Box>
@@ -170,7 +159,7 @@ export async function pageTenue($: EngineInterface, { elements, tr, ligne }: Cad
   const ampoule = () => {
     const allumees = allumer(r.lampes)
     const { forme = FORME, effet = EFFET } = r.lampes
-    const changer = (neuves: Partial<Lampes>) => regler($, { lampes: { ...r.lampes, ...neuves } })
+    const changer = (neuves: Partial<Lampes>) => regler($, { lampes: { ...r.lampes, ...neuves } }, ou)
     const estPose = (l: Lampes) => ORDRE.every(e => l[e] === r.lampes[e]) && (l.forme === undefined || l.forme === forme)
 
     return (
@@ -220,10 +209,10 @@ export async function pageTenue($: EngineInterface, { elements, tr, ligne }: Cad
         {cle !== null && <Client key={cle('apercu')} module="./apercu-tenue.tsx" width="100%" height={ouvert === 'voyant' ? 6 : 8} props={{ aspect, estLeger: r.mouvement === 'leger', noms: ouvert === 'voyant' ? ORDRE.map(etat => ({ etat, nom: tr(COURTS[etat]) })) : [] }} />}
       </Box>
       <Box flexWrap="wrap" gap="sm">
-        <Button key="hasard" label={`🎲 ${tr('Au hasard')}`} variant="primary" onPress={() => porterSur($, 'tenue:hasard')} />
-        {avant.length > 0 && <Button key="revenir" label={`↩ ${tr('Revenir')}`} onPress={() => revenir($)} />}
+        <Button key="hasard" label={`🎲 ${tr('Au hasard')}`} variant="secondary" onPress={() => porterSur($, 'tenue:hasard', ou)} />
+        {derniereDe(avant, ou) >= 0 && <Button key="revenir" label={`↩ ${tr('Revenir')}`} onPress={() => revenir($, ou)} />}
         {estHabille && !estGardee && gardees.length < PENDERIE && <Button key="garder" label={`★ ${tr('Garder')}`} onPress={() => regler($, { gardees: [...gardees, { tenue: r.tenue, couleur: r.couleur }] })} />}
-        {estHabille && <Button key="enlever" label={tr('Tout enlever')} onPress={() => porterSur($, 'tenue:')} />}
+        {estHabille && <Button key="enlever" label={tr('Tout enlever')} onPress={() => porterSur($, 'tenue:', ou)} />}
       </Box>
       <Box flexWrap="wrap" gap="xs">
         {(Object.keys(RAYONS) as Rayon[]).map(cle => {
@@ -242,6 +231,7 @@ export async function pageTenue($: EngineInterface, { elements, tr, ligne }: Cad
           )
         })}
       </Box>
+      {suivre(ouvert === 'couleur' ? 'couleur' : ouvert === 'voyant' ? 'lampes' : 'tenue')}
       {ouvert === 'tenues' ? tenues() : ouvert === 'couleur' ? couleurs() : ouvert === 'voyant' ? ampoule() : penderie(ouvert)}
     </Box>
   )

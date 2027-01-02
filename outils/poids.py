@@ -7,8 +7,8 @@ import re
 import sys
 
 HOOKS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'hooks')
-# En Ko, avec un peu d'avance sur le poids du 1er janvier 2027.
-PLAFONDS = {'mascotte': 760, 'petits': 600, 'arcade': 500, 'murmure': 200, 'lecteur': 390, 'apercu-tenue': 390, 'compteur': 50}
+# En Ko, avec un peu d'avance sur le poids du 1er janvier 2027, les six compagnons compris (25 Ko).
+PLAFONDS = {'mascotte': 785, 'petits': 625, 'arcade': 520, 'murmure': 200, 'lecteur': 415, 'apercu-tenue': 415, 'compteur': 50}
 
 
 def fichier(depuis, chemin):

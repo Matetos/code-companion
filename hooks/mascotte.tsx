@@ -12,6 +12,7 @@ import { type Parlee, traducteur } from './langues'
 import { cadenceDe } from './legerete'
 import { avancer, depart, echelleSure, maison, type Marche, type Place, TAILLE } from './marche'
 import { boutonDe, type Carre, type Case, casesDe, type Demande, estDans, grilleDe, menuDe, NOMS_PAGES, type Page, PAGES, PIEDS, poster } from './menu'
+import { roleDuGrand } from './caracteres/scene'
 import { type Bavard, enLignes, muet, parler } from './paroles'
 import { sceneDe } from './scenes'
 import { envie, retenir } from './spontane'
@@ -207,6 +208,8 @@ function vivre(v: Vivant) {
 }
 
 /** Sa taille : un petit tout seul dans sa discussion est plus petit que le grand. */
+/** Les petits du Cosmonaute sont hauts : même s'il est petit, sa bulle passe au-dessus de leurs fleurs. */
+const AU_DESSUS_DES_FLEURS = 1.3
 const echelleDe = (v: Vivant) => echelleSure(v.props.taille, v.surface)
 const chezLui = (v: Vivant) => maison(v.surface, echelleDe(v))
 /** Sa place, l'objet qu'il a en main compris : l'app couperait ce qui dépasse en haut. */
@@ -642,7 +645,7 @@ const Mascotte: ClientModule<Props, Etat> = (props, surface) => {
   const cote = aGauche ? ('right' as const) : ('left' as const)
   const recul = estGadget(vivant.bavard.cle) ? RECUL * echelleDe(vivant) : 0
   const x = aGauche ? surface.columns - ici.x + 1.6 : ici.x + large + 2.6 + recul
-  const bas = Math.max(0, surface.rows - ici.y - TAILLE.h * echelleDe(vivant)) + 3.2 * echelleDe(vivant)
+  const bas = Math.max(0, surface.rows - ici.y - TAILLE.h * echelleDe(vivant)) + 3.2 * (props.aspect.compagnon === 'cosmonaute' ? Math.max(AU_DESSUS_DES_FLEURS, echelleDe(vivant)) : echelleDe(vivant))
   const phrase = enLignes(props.parole === 'muet' || props.estMuet || menuOuvert(vivant) !== null ? '' : vivant.bavard.texte, Math.max(16, Math.min(38, surface.columns - large - 8 - recul)))
   const pointe = (dx: number, haut: number, taille: number) => (
     <Box position="absolute" {...{ [cote]: x - dx }} bottom={bas + haut} width={0.8} height={taille} backgroundColor={props.bulle} />
@@ -670,7 +673,7 @@ const Mascotte: ClientModule<Props, Etat> = (props, surface) => {
     depuis: vivant.jeu?.t ?? (pose === 'scene' && vivant.scene !== null ? m.t - vivant.scene.debut : m.t - vivant.debut),
     regard,
     effort: props.effort,
-    role: sceneDe(vivant.scene?.cle)?.grand,
+    role: roleDuGrand(sceneDe(vivant.scene?.cle)),
     loin: vivant.jeu === null ? undefined : loinDe(vivant.jeu, ici),
     ...(pose === props.humeur && vivant.jeu === null && vueActe(vivant.acte, m.t, vivant.debut)),
   }

@@ -3,12 +3,12 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
-import type { Aventure, Emplacement, Gardee } from '../types'
+import type { Aventure, Emplacement, Essai, Gardee, Ou } from '../types'
 import { affaires, avancer, AVENTURE_VIDE, DEFIS, decrire, estAMoi, etapeDe, lireAventure, naitre, ouvertsDe, type Pas, reunir } from './aventure'
 import { lireBilan } from './bilan'
 import { auHasard, EMPLACEMENTS, estPorte, TENUES } from './cosmetiques'
 import { COULEURS, DU_THEME } from './couleurs'
-import { bruiter, cleActuelle, famille, regler, trActuel } from './etat'
+import { bruiter, cleActuelle, etages, famille, regler, reglagesVus, reglerIci, trActuel } from './etat'
 import { estFinition } from './finitions'
 import { estGadget } from './gadgets'
 import { estJeu } from './jeux'
@@ -23,7 +23,7 @@ const avis = atom({ plugin: 'code-companion', key: 'avis' } as const, { n: 0, te
 const reglages = atom({ plugin: 'code-companion', key: 'reglages' } as const, DE_BASE, { shape: FORME_REGLAGES })
 const effort = atom({ plugin: 'code-companion', key: 'effort' } as const, null)
 const salle = atom({ plugin: 'code-companion', key: 'salle' } as const, null)
-const essayees = atom({ plugin: 'code-companion', key: 'essayees' } as const, [], { shape: 'essayees-1' })
+const essayees = atom({ plugin: 'code-companion', key: 'essayees' } as const, [], { shape: 'essayees-2' })
 
 const CLE = 'aventure'
 /** Le temps que l'app dessine le bot : ce qu'il dirait avant ne se verrait pas. */
@@ -203,7 +203,8 @@ export async function liberer($: EngineInterface, estLibre: boolean) {
 /** Tout à refaire. Il garde quand même ce qu'il porte et ce qui est dans sa penderie. */
 export async function recommencer($: EngineInterface) {
   enAttente = {}
-  const gagnes = affaires(await read($, reglages))
+  // Ce qu'il porte ici et ce qu'il porte ailleurs.
+  const gagnes = [...new Set([...affaires(await read($, reglages)), ...affaires(await reglagesVus($, 'general'))])]
   await changer($, () => ({ ...AVENTURE_VIDE, gagnes }))
 }
 
@@ -215,19 +216,40 @@ export async function ouvertsActuels($: EngineInterface) {
 const SOUVENIRS = 20
 
 /** Remet une tenue entière, avec sa couleur : elle vient de sa penderie, il l'a donc déjà. */
-export async function remettre($: EngineInterface, neuve: Partial<Gardee>) {
-  const { tenue, couleur } = await read($, reglages)
-  await update($, essayees, avant => [...avant, { tenue, couleur }].slice(-SOUVENIRS))
-  await regler($, neuve)
+export async function remettre($: EngineInterface, neuve: Partial<Gardee>, ou: Ou | 'auto' = 'auto') {
+  // Pour une seule discussion, on retient aussi ce qu'elle ne réglait pas : y revenir, c'est suivre Général.
+  const { tenue, couleur } = ou === 'discussion' ? (await etages($)).siens : await reglagesVus($, ou)
+  await update($, essayees, avant => [...avant, { ou, ...(tenue !== undefined && { tenue }), ...(couleur !== undefined && { couleur }) }].slice(-SOUVENIRS))
+  await regler($, neuve, ou)
+}
+
+/** La dernière tenue essayée de ce côté-là : là où l'on est, ou depuis le menu du clic droit. */
+export const derniereDe = (essais: readonly Essai[], ou: Ou) => essais.findLastIndex(e => e.ou === ou || e.ou === 'auto')
+
+export async function revenir($: EngineInterface, ou: Ou) {
+  const essais = await read($, essayees)
+  const i = derniereDe(essais, ou)
+  const e = essais[i]
+
+  if (e === undefined) {
+    return
+  }
+  await update($, essayees, avant => avant.filter((_, n) => n !== i))
+
+  if (e.ou === 'discussion') {
+    await reglerIci($, { tenue: e.tenue, couleur: e.couleur })
+  } else {
+    await regler($, { ...(e.tenue !== undefined && { tenue: e.tenue }), ...(e.couleur !== undefined && { couleur: e.couleur }) }, e.ou)
+  }
 }
 
 /**
  * L'habille, d'après la clé d'une serrure : « tete:casquette », « tenue:pirate », « couleur:or ». Sans rien après les deux
  * points, il l'enlève ; « tenue:hasard » en tire une au sort. Ce qui est encore fermé ne bouge pas.
  */
-export async function porterSur($: EngineInterface, cle: string) {
+export async function porterSur($: EngineInterface, cle: string, ou: Ou | 'auto' = 'auto') {
   const [genre = '', quoi = ''] = cle.split(':')
-  const { tenue, couleur } = await read($, reglages)
+  const { tenue } = await reglagesVus($, ou)
   const ouverts = new Set(await ouvertsActuels($))
   const permis = (c: string) => ouverts.has(c)
   const { [genre as Emplacement]: _, ...reste } = tenue
@@ -247,7 +269,7 @@ export async function porterSur($: EngineInterface, cle: string) {
                 : null
 
   if (change !== null) {
-    await remettre($, change)
+    await remettre($, change, ou)
     await rangerNeufs($, [cle])
   }
 }

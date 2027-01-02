@@ -18,7 +18,7 @@ export type Caractere = {
   part: number
   /** Retouche une allure. */
   allure?: (pose: Pose, a: Allure, t: number) => Partial<Allure>
-  /** Ce qu'il a toujours sur lui : des sourcils, une aura… `estPetit` : sa bouche est prise par une tétine. */
+  /** Ce qu'il a toujours sur lui : des sourcils, une aura… `estPetit` : pas de bouche à dessiner, il a une tétine ou n'en a pas. */
   devant?: (pose: Pose, t: number, a: Allure, estPetit?: boolean) => Pixel[]
   derriere?: (pose: Pose, t: number, a: Allure) => Pixel[]
 }

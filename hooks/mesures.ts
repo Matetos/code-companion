@@ -2,7 +2,7 @@
 import { atom, read } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
-import type { Bilan, Effort, Forme, Limite, NomJeu, Petit, Records, Suivi, Tableau } from '../types'
+import type { Bilan, Effort, Forme, Limite, NomJeu, Petit, Records, Reglages, Suivi, Tableau } from '../types'
 import { BILAN_VIDE, jourDe, septJours, serieDe, somme } from './bilan'
 import { chrono, cleJour, compact, dateLongue, dollars, duree, dureeFine, entier, heureDe, initiale, nomModele, pourcent } from './chiffres'
 import { ORANGE, VERT } from './couleurs'
@@ -26,6 +26,7 @@ const petits = atom({ plugin: 'code-companion', key: 'petits' } as const, [], { 
 const records = atom({ plugin: 'code-companion', key: 'records' } as const, {}, { shape: 'records-1' })
 const suivi = atom({ plugin: 'code-companion', key: 'suivi' } as const, SUIVI_VIDE, { shape: 'suivi-1' })
 const bilan = atom({ plugin: 'code-companion', key: 'bilan' } as const, BILAN_VIDE, { shape: 'bilan-1' })
+const ici = atom({ plugin: 'code-companion', key: 'ici' } as const, {}, { shape: 'ici-1' })
 const tableau = atom({ plugin: 'code-companion', key: 'tableau' } as const, TABLEAU_DE_BASE, { shape: 'tableau-1' })
 
 /** Une valeur qui bouge toute seule : le dessin la compte lui-même, sans rien demander au mod. */
@@ -385,9 +386,17 @@ export function mesureDe(cle: string, d: Donnees): Mesure {
 const DE_LA_DISCUSSION = new Set(['contexte', 'cache', 'jetons', 'cout', 'modele', 'reponse', 'messages', 'outils', 'fichiers', 'taches', 'assistants', 'git', 'travail'])
 const DU_BILAN = new Set(['jetons', 'cout', 'messages', 'travail', 'minuteur', 'serie', 'heure'])
 
+/** Le tableau de bord, avec la taille et les formes que cette discussion a changées. */
+export async function tableauIci($: EngineInterface): Promise<Tableau> {
+  const t = await read($, tableau)
+  const { tailleInfos, formes } = await read($, ici)
+
+  return { ...t, ...(tailleInfos !== undefined && { taille: tailleInfos }), ...(formes !== undefined && { formes: { ...t.formes, ...formes } }) }
+}
+
 /** Les infos affichées, dans l'ordre choisi. Ne lit que ce qu'elles montrent : le reste ne fait rien redessiner. */
-export async function mesures($: EngineInterface): Promise<Mesure[]> {
-  const r = await read($, reglages)
+export async function mesures($: EngineInterface, vu?: { reglages: Reglages; tableau: Tableau }): Promise<Mesure[]> {
+  const r = vu?.reglages ?? (await read($, reglages))
   const a = (cles: ReadonlySet<string>) => r.infos.some(c => cles.has(c))
 
   if (r.infos.length === 0) {
@@ -401,7 +410,7 @@ export async function mesures($: EngineInterface): Promise<Mesure[]> {
     limites: (await read($, limites)).liste,
     suivi: a(DE_LA_DISCUSSION) ? await read($, suivi) : SUIVI_VIDE,
     bilan: a(DU_BILAN) ? await read($, bilan) : BILAN_VIDE,
-    tableau: await read($, tableau),
+    tableau: vu?.tableau ?? (await tableauIci($)),
     effort: r.infos.includes('modele') ? await read($, effort) : null,
     petits: r.infos.includes('petits') ? await read($, petits) : [],
     sansPetits: !r.petits,
@@ -412,9 +421,9 @@ export async function mesures($: EngineInterface): Promise<Mesure[]> {
 }
 
 /** Le tableau prêt à poser : ce que reçoit le dessin, la place qu'il prend au bord, et sa zone, détail compris. */
-export async function disposer($: EngineInterface, ou: Place): Promise<{ contenu: { mesures: Mesure[]; taille: Taille; large: number; estCalme: boolean }; place: { l: number; h: number }; zone: { l: number; h: number } }> {
-  const liste = await mesures($)
-  const { taille, large } = choisir(liste, (await read($, tableau)).taille, ou)
+export async function disposer($: EngineInterface, ou: Place, vu?: { reglages: Reglages; tableau: Tableau }): Promise<{ contenu: { mesures: Mesure[]; taille: Taille; large: number; estCalme: boolean }; place: { l: number; h: number }; zone: { l: number; h: number } }> {
+  const liste = await mesures($, vu)
+  const { taille, large } = choisir(liste, (vu?.tableau ?? (await tableauIci($))).taille, ou)
   const r = ranger(liste, taille, large)
 
   return { contenu: { mesures: liste, taille, large, estCalme: (await read($, reglages)).mouvement === 'leger' }, place: { l: r.l, h: r.h }, zone: zoneDe(r, liste) }

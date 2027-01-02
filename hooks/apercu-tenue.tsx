@@ -97,7 +97,8 @@ const ApercuTenue: ClientModule<Props, Etat> = (props, surface) => {
       </Box>
     )
   }
-  const s = Math.max(0, Math.min((rows - 0.4) / ((GRILLE.h + MARGE.haut) * PIXEL.h), columns / ((GRILLE.l + 2 * MARGE.cote) * PIXEL.l), 1.25))
+  const haut = MARGE.haut + (props.aspect.compagnon ?? 'claude') === 'claude' ? 0 : props.aspect.compagnon === 'bidouf' ? 1.8 : 3.4
+  const s = Math.max(0, Math.min((rows - 0.4) / ((GRILLE.h + haut) * PIXEL.h), columns / ((GRILLE.l + 2 * MARGE.cote) * PIXEL.l), 1.25))
   const place = { x: (columns - TAILLE.l * s) / 2, y: rows - 0.3 - TAILLE.h * s, s }
   const saute = t - vivant.bond < BOND_MS
   const { pose, geste = 'pense' } = POSES[vivant.pose] ?? { pose: 'repos' as const }

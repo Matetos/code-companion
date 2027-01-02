@@ -27,7 +27,11 @@ Claude works, finds something to do while waiting, and every conversation gets i
 
 **What’s inside**
 
-- **39 animated themes**, plus one you build yourself. Each project keeps its own, and the blur is adjustable.
+- **Six companions**: Claude, the Bidouf, the Game Master, the Little Sack, the Warrior and the Astronaut, each with its
+  own little ones.
+- **Your way, everywhere or just here**: almost every setting can apply to all your chats, or only to the current one.
+- **39 animated themes**, plus one you build yourself. A project or a single chat can have its own, and the blur is
+  adjustable.
 - **Claude**: 38 gadgets, 76 poses, 5 temperaments (normal, violent, kind, giggly, calm). Grab it, throw it, or
   right-click it.
 - **A wardrobe**: 97 accessories, 20 outfits, 11 finishes, colours, and the bulb on its antenna.
@@ -68,7 +72,7 @@ Conversations that are already open only change once you have fully quit the app
 | Command | What it does |
 | --- | --- |
 | `/ambiance` | Pick the theme for this conversation, this project or everything |
-| `/bot-settings` | Size, temperament, sounds, what is shown, language |
+| `/bot-settings` | Companion, outfit, scenery, gauges, sounds: for every chat, or for this one only |
 | `/minigames` | Open or close the mini-games |
 | `/read-aloud` | Read the last answer aloud, or stop |
 | `/phone-widget` | Show on your iPhone whether Claude is working |
@@ -76,8 +80,8 @@ Conversations that are already open only change once you have fully quit the app
 | `/welcome-bot` | See the welcome again |
 | `/bot-checkup` | If something looks wrong: what works, and what to do |
 
-Or simply right-click Claude. The first time, it introduces itself and lets you pick its colour, temperament and
-scenery; `/welcome-bot` does it again. **Too lively?** `/bot-settings` can make it calmer, smaller, silent, or hide it.
+Or simply right-click Claude. The first time, it introduces itself and lets you pick your companion, its colour, its
+temperament and the scenery; `/welcome-bot` does it again. **Too lively?** `/bot-settings` can make it calmer, smaller, silent, or hide it.
 
 **Your projects** are named after their folder. To name them yourself, create `.claude/code-companion.json` in your home
 folder:

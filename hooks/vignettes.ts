@@ -1,4 +1,4 @@
-import type { Emplacement, Lampes, Tenue } from '../types'
+import type { Compagnon, Emplacement, Lampes, Tenue } from '../types'
 import { type Aspect, type Pixel, pixels } from './bot'
 import { COSMETIQUES } from './cosmetiques'
 import { FINITIONS } from './finitions'
@@ -12,6 +12,9 @@ const PROPORTION = 1.5
 const ENTIER: Cadrage = [-4.5, -3.2, 29]
 /** Chaque emplacement est vu de près. */
 const PRES: Record<Emplacement, Cadrage> = { tete: [-0.7, -3.4, 21.4], yeux: [1.6, 2, 17.4], cou: [1.6, 5.1, 16.8], dos: [-2, 0.9, 24], main: [-4.6, -1.8, 25.8], pieds: [2, 6, 16], motif: [2.6, 3.9, 14.8] }
+
+/** Le Bidouf a la tête plus haut, et le ventre plus bas. */
+const PRES_BIDOUF: Record<Emplacement, Cadrage> = { ...PRES, tete: [-0.7, -5.4, 21.4], yeux: [1.6, -1.4, 17.4], cou: [1.6, 3.4, 16.8], dos: [-2, 0.4, 24], motif: [2.6, 5.9, 14.8] }
 
 type Trace = { c: string; d: string; zones: (readonly [number, number, number, number])[] }
 
@@ -52,19 +55,20 @@ function svg(dessin: readonly Pixel[], [x, y, large]: Cadrage): string {
 }
 
 /** Sa peau, sans ses habits. */
-export type Peau = Pick<Aspect, 'couleur' | 'finition'>
+export type Peau = Pick<Aspect, 'couleur' | 'finition' | 'compagnon'>
 // Ni clin d'œil ni regard de côté à cet instant-là.
 const INSTANT = 600
 const portrait = (aspect: Aspect, heure = INSTANT) => pixels({ pose: 'repos', t: INSTANT, heure }, aspect)
 
 /** Un cosmétique porté, vu de près ; sans clé, ce qu'il a là quand il ne porte rien. */
-export const vignetteDe = (peau: Peau, e: Emplacement, cle = ''): string => svg(portrait({ ...peau, tenue: cle === '' ? {} : { [e]: cle } }, COSMETIQUES[e][cle]?.instant), PRES[e])
+export const vignetteDe = (peau: Peau, e: Emplacement, cle = ''): string => svg(portrait({ ...peau, tenue: cle === '' ? {} : { [e]: cle } }, COSMETIQUES[e][cle]?.instant), ((peau.compagnon ?? 'claude') === 'claude' ? PRES : PRES_BIDOUF)[e])
 
 /** Une tenue complète, sur une peau unie : une finition cacherait les habits, et alourdirait toute la page. */
-export const vignetteTenue = (couleur: string, tenue: Tenue): string => svg(portrait({ couleur, tenue }, COSMETIQUES.tete[tenue.tete ?? '']?.instant), ENTIER)
+export const vignetteTenue = (couleur: string, tenue: Tenue, compagnon: Compagnon = 'claude'): string => svg(portrait({ couleur, tenue, compagnon }, COSMETIQUES.tete[tenue.tete ?? '']?.instant), ENTIER)
 
 /** Lui tout nu, dans cette couleur ou cette finition. */
-export const vignettePeau = (couleur: string, finition?: string): string => svg(portrait(finition === undefined ? { couleur } : { couleur: FINITIONS[finition]?.hex ?? couleur, finition }), [0.5, 0.4, 19])
+export const vignettePeau = (couleur: string, finition?: string, compagnon: Compagnon = 'claude'): string =>
+  svg(portrait({ compagnon, ...(finition === undefined ? { couleur } : { couleur: FINITIONS[finition]?.hex ?? couleur, finition }) }), compagnon === 'claude' ? [0.5, 0.4, 19] : compagnon === 'bidouf' ? [-3.6, -1.6, 27.2] : [-5.5, -4, 31])
 
 const ETATS = ['travail', 'attente', 'calme', 'souci'] as const
 /** Les quatre voyants côte à côte. `lampes` donne de vraies couleurs. */

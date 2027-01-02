@@ -1,4 +1,4 @@
-import type { Emplacement, Etat, Gardee, Lampes, Reglages, Taille } from '../types'
+import type { Compagnon, Emplacement, Etat, Gardee, Ici, Lampes, Reglages, Taille } from '../types'
 
 import { lireTenue } from './cosmetiques'
 import { COULEURS, DU_THEME, LAMPES_DE_BASE, LUMIERES } from './couleurs'
@@ -17,6 +17,18 @@ export const TAILLES: Record<Taille, { nom: string; fois: number }> = {
 }
 const estTaille = (v: unknown): v is Taille => typeof v === 'string' && Object.hasOwn(TAILLES, v)
 
+/** Qui peut vivre sur la barre, et sa couleur à lui. */
+export const COMPAGNONS: Record<Compagnon, { nom: string; couleur: string }> = {
+  claude: { nom: 'Claude', couleur: 'orange' },
+  bidouf: { nom: 'Bidouf', couleur: 'violet' },
+  maitre: { nom: 'Maître du jeu', couleur: 'nuit' },
+  sac: { nom: 'Petit sac', couleur: 'chocolat' },
+  guerrier: { nom: 'Guerrier', couleur: 'jaune' },
+  cosmonaute: { nom: 'Cosmonaute', couleur: 'neige' },
+}
+/** Changer de compagnon. Une couleur choisie reste ; celle d'origine suit le compagnon. */
+export const devenir = (r: Reglages, compagnon: Compagnon): Partial<Reglages> => ({ compagnon, ...(r.couleur === COMPAGNONS[r.compagnon].couleur && { couleur: COMPAGNONS[compagnon].couleur }) })
+
 export const DE_BASE: Reglages = {
   taille: 'normale',
   taillePetits: 'normale',
@@ -27,6 +39,7 @@ export const DE_BASE: Reglages = {
   bruits: 'doux',
   style: true,
   couleur: 'orange',
+  compagnon: 'claude',
   temperament: 'normal',
   langue: 'auto',
   tenue: {},
@@ -76,6 +89,7 @@ export function lireReglages(v: unknown): Reglages {
     parole: lu.parole === 'muet' || lu.parole === 'discret' || lu.parole === 'bavard' ? lu.parole : DE_BASE.parole,
     bruits: lu.bruits === 'non' || lu.bruits === 'fort' ? lu.bruits : DE_BASE.bruits,
     couleur: estCouleur(lu.couleur) ? lu.couleur : DE_BASE.couleur,
+    compagnon: typeof lu.compagnon === 'string' && Object.hasOwn(COMPAGNONS, lu.compagnon) ? (lu.compagnon as Compagnon) : DE_BASE.compagnon,
     temperament: estTemperament(lu.temperament) ? lu.temperament : DE_BASE.temperament,
     langue: lu.langue === 'fr' || lu.langue === 'en' ? lu.langue : DE_BASE.langue,
     tenue: lireTenue(lu.tenue ?? ancienne),
@@ -83,4 +97,27 @@ export function lireReglages(v: unknown): Reglages {
     lampes: lireLampes(lu.lampes),
     infos: Array.isArray(lu.infos) ? [...new Set(lu.infos.filter(estInfo))] : lu.jauges === false ? [] : [...DE_BASE.infos],
   }
+}
+
+const estObjet = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+/** Ce qu'une discussion a de propre, sans ce qu'on ne connaît pas : ce qui est abîmé suit Général. */
+export function lireIci(v: unknown): Ici {
+  const lu = estObjet(v) ? v : {}
+  const propres = Object.entries(lireReglages(lu)).filter(([cle, x]) => cle !== 'gardees' && lu[cle] !== undefined && (x === lu[cle] || (typeof x === 'object' && typeof lu[cle] === 'object')))
+
+  return {
+    ...(Object.fromEntries(propres) as Ici),
+    ...(typeof lu.flou === 'string' && { flou: lu.flou as NonNullable<Ici['flou']> }),
+    ...((lu.tailleInfos === 'petite' || lu.tailleInfos === 'normale') && { tailleInfos: lu.tailleInfos }),
+    ...(estObjet(lu.formes) && { formes: lu.formes as NonNullable<Ici['formes']> }),
+  }
+}
+
+/** Pose ce qu'une discussion a de propre sur ce qu'elle suit. Son compagnon garde sa couleur d'origine si aucune n'a été choisie. */
+export function poser(dessous: Reglages, ici: Ici): Reglages {
+  const { flou: _, tailleInfos: _t, formes: _f, ...siens } = ici
+  const estDOrigine = siens.compagnon !== undefined && siens.couleur === undefined && dessous.couleur === COMPAGNONS[dessous.compagnon].couleur
+
+  return { ...dessous, ...siens, ...(estDOrigine && { couleur: COMPAGNONS[siens.compagnon as Compagnon].couleur }) }
 }

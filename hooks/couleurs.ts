@@ -1,4 +1,4 @@
-import type { Etat, Lampes } from '../types'
+import type { Compagnon, Etat, Lampes } from '../types'
 import { FINITIONS } from './finitions'
 import { FORME, FORMES } from './voyant'
 
@@ -25,6 +25,7 @@ export const COULEURS: Record<string, { nom: string; hex: string }> = {
   menthe: { nom: 'Menthe', hex: '#86dcb0' },
   ciel: { nom: 'Ciel', hex: '#80c9f2' },
   indigo: { nom: 'Indigo', hex: '#6a70e0' },
+  nuit: { nom: 'Améthyste', hex: '#5f3fae' },
   lavande: { nom: 'Lavande', hex: '#bda8f0' },
   chocolat: { nom: 'Chocolat', hex: '#a06c4a' },
   ardoise: { nom: 'Ardoise', hex: '#6f7d99' },
@@ -119,6 +120,18 @@ export function colorer(couleurs: Map<string, string>, ids: readonly string[], g
 const PALETTE = ['#d97757', '#dd4b4b', '#e8b52e', '#43b86a', '#2fb8b0', '#4f8fe8', '#9a6bea', '#ec6fa8', '#8d98aa', '#efe3cc', '#c9743a', '#7fc8f0', '#b5d14a', '#c58be8']
 /** En dessous, un petit aurait l'air d'avoir la couleur d'un autre. */
 const JUMELLES = 70
+
+/** Son rang dans la palette ; une couleur venue d'ailleurs en a un aussi, toujours le même. */
+export const rangDe = (couleur: string) => {
+  const i = PALETTE.indexOf(couleur)
+
+  return i >= 0 ? i : [...couleur].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % PALETTE.length
+}
+/** De la crème au marron : une laine par couleur de la palette. */
+export const LAINES = ['#c9945f', '#8a5a3a', '#efd9b0', '#d8b384', '#f7ecd6', '#704630', '#b98556', '#e3c79c', '#d9a878', '#a87a52', '#94704f', '#7d5238', '#f0e0c4', '#c7a17a']
+
+/** Ce que sa couleur devient selon le compagnon : des laines pour le sac, et le portrait du grand pour le guerrier. */
+export const robeDe = (compagnon: Compagnon, couleur: string, grand: string) => (compagnon === 'sac' ? (LAINES[rangDe(couleur)] ?? couleur) : compagnon === 'guerrier' ? grand : couleur)
 
 /** Une couleur au hasard pour chaque petit, toujours la même pour lui, et différente de celles déjà prises. */
 export function couleurPour(id: string, prises: readonly string[]): string {

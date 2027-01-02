@@ -62,7 +62,7 @@ test('qui a déjà réglé quelque chose n’est pas dérangé, mais peut revoir
   await ouvrir($ as never, on as never, magasin)
   expect([magasin.has('accueil'), ouvertes]).toEqual([false, []])
   const ui = await $.ui.mount({ ...PANE, requestId: 'ambiance', surface: 'desktop' })
-  await ui.press({ key: 'onglet-claude' })
+  await ui.press({ key: 'onglet-divers' })
   await ui.press({ key: 'revoir-accueil' })
   expect(await ui.find({ type: 'Button', key: 'accueil-couleur-vert' })).toBeDefined()
   await ui.press({ key: 'accueil-passer' })
@@ -95,7 +95,7 @@ test('une sauvegarde part d’un ordinateur et se reprend sur un autre, avec l�
   const magasin = new Map<string, unknown>([['reglages', { couleur: 'vert' }], ['themes', { projets: { jeu: 'arcade' } }], ['aventure', { ...AVENTURE_VIDE, comptes: { messages: 4, caresses: 3 }, faits: ['bavardage-3', 'caresses-3'], gagnes: ['objet:crepe', 'yeux:etoiles'] }], ['records', { pluie: 12, tape: 9 }]])
   await ouvrir($ as never, on as never, magasin)
   const ui = await $.ui.mount({ ...PANE, requestId: 'ambiance', surface: 'desktop' })
-  await ui.press({ key: 'onglet-claude' })
+  await ui.press({ key: 'onglet-divers' })
   await ui.press({ key: 'chercher-sauvegarde' })
   expect(await ui.find({ type: 'Text', text: /31 décembre, avec 3 objectifs/ })).toBeDefined()
   // Rien n'a bougé avant le oui.
